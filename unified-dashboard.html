@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام متابعة الأداء التنفيذي 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0e1a;
+  --bg-2: #0f1424;
+  --panel: #131829;
+  --panel-2: #181f33;
+  --raised: #1d2438;
+  --hover: #232b42;
+  --border: #232b42;
+  --border-2: #2d3650;
+  --text: #f1f5f9;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+  --accent: #6366f1;
+  --green: #10b981;
+  --green-bg: rgba(16,185,129,0.12);
+  --blue: #3b82f6;
+  --blue-bg: rgba(59,130,246,0.12);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.12);
+  --yellow: #f59e0b;
+  --yellow-bg: rgba(245,158,11,0.12);
+  --gray: #6b7280;
+  --gray-bg: rgba(107,114,128,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Segoe UI', 'Tahoma', 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  direction: rtl;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-2); }
+::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #3a4566; }
+
+.app { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+@media (max-width: 1024px) { .app { grid-template-columns: 1fr; } .sidebar { position: fixed; right: -300px; top: 0; height: 100vh; z-index: 100; transition: right 0.3s; } .sidebar.open { right: 0; } .mobile-toggle { display: flex !important; } }
+
+/* ===== SIDEBAR ===== */
+.sidebar { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.brand-text h1 { font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+.brand-text p { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+.nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+.nav-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; padding: 8px 12px 6px; font-weight: 600; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; color: var(--text-2); font-size: 13.5px; font-weight: 500; transition: all 0.15s; margin-bottom: 2px; border: none; background: transparent; width: 100%; text-align: right; font-family: inherit; }
+.nav-item:hover { background: var(--hover); color: var(--text); }
+.nav-item.active { background: var(--raised); color: var(--text); }
+.nav-item.active::before { content: ""; position: absolute; right: 0; width: 3px; height: 24px; background: var(--accent); border-radius: 0 3px 3px 0; }
+.nav-item { position: relative; }
+.nav-icon { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--bg-2); font-size: 14px; flex-shrink: 0; }
+.nav-item.active .nav-icon { background: var(--accent); }
+.nav-item .nav-label-text { flex: 1; }
+.nav-item .nav-progress { font-size: 11px; color: var(--text-3); font-weight: 700; }
+.nav-item .nav-dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-green { background: var(--green); box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+.dot-blue { background: var(--blue); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+.dot-red { background: var(--red); box-shadow: 0 0 0 3px rgba(239,68,68,0.15); }
+.dot-gray { background: var(--gray); }
+
+.sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-3); }
+
+/* ===== TOP NAV ===== */
+.main-wrap { display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+.topnav { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.topnav-left { display: flex; align-items: center; gap: 16px; }
+.mobile-toggle { display: none; background: var(--raised); border: 1px solid var(--border-2); width: 36px; height: 36px; border-radius: 8px; cursor: pointer; color: var(--text); font-size: 18px; align-items: center; justify-content: center; }
+.breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+.breadcrumb .sep { color: var(--text-3); }
+.breadcrumb .current { color: var(--text); font-weight: 600; }
+.topnav-right { display: flex; align-items: center; gap: 10px; }
+.icon-btn { background: var(--raised); border: 1px solid var(--border-2); color: var(--text-2); width: 36px; height: 36px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; transition: all 0.15s; }
+.icon-btn:hover { background: var(--hover); color: var(--text); border-color: var(--accent); }
+.status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--green-bg); color: var(--green); border-radius: 20px; font-size: 11px; font-weight: 700; }
+.status-pill.warn { background: var(--yellow-bg); color: var(--yellow); }
+.status-pill.err { background: var(--red-bg); color: var(--red); }
+.status-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+/* ===== CONTENT ===== */
+.content { padding: 28px; max-width: 1600px; margin: 0 auto; width: 100%; }
+@media (max-width: 768px) { .content { padding: 16px; } }
+
+.page-header { margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.page-title { font-size: 24px; font-weight: 800; color: var(--text); letter-spacing: -0.4px; }
+.page-subtitle { color: var(--text-2); font-size: 14px; margin-top: 4px; }
+.page-accent { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-bottom: 8px; }
+
+/* ===== KPI CARDS ===== */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; position: relative; overflow: hidden; transition: all 0.2s; }
+.kpi-card::before { content: ""; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: var(--accent); opacity: 0.6; }
+.kpi-card.green::before { background: var(--green); } .kpi-card.green .kpi-icon { background: var(--green-bg); color: var(--green); }
+.kpi-card.blue::before { background: var(--blue); } .kpi-card.blue .kpi-icon { background: var(--blue-bg); color: var(--blue); }
+.kpi-card.red::before { background: var(--red); } .kpi-card.red .kpi-icon { background: var(--red-bg); color: var(--red); }
+.kpi-card.yellow::before { background: var(--yellow); } .kpi-card.yellow .kpi-icon { background: var(--yellow-bg); color: var(--yellow); }
+.kpi-card.purple::before { background: #a855f7; } .kpi-card.purple .kpi-icon { background: rgba(168,85,247,0.12); color: #a855f7; }
+.kpi-card:hover { border-color: var(--border-2); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,0.3); }
+.kpi-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.kpi-label { font-size: 12px; color: var(--text-2); font-weight: 600; letter-spacing: 0.2px; }
+.kpi-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--raised); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.kpi-value { font-size: 34px; font-weight: 800; color: var(--text); letter-spacing: -1px; line-height: 1; }
+.kpi-trend { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 11px; color: var(--text-2); }
+.kpi-trend .arrow { font-weight: 800; }
+
+/* ===== SECTIONS ===== */
+.section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 22px; }
+.section-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.section-title { font-size: 16px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; }
+.section-title .icon { width: 28px; height: 28px; border-radius: 7px; background: var(--raised); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.section-actions { display: flex; gap: 8px; }
+
+/* ===== TABLES ===== */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { background: var(--bg-2); color: var(--text-2); padding: 12px; text-align: right; font-weight: 600; border-bottom: 1px solid var(--border); font-size: 12px; }
+.data-table td { padding: 14px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: top; }
+.data-table tr:hover td { background: var(--bg-2); }
+.data-table .strong { color: var(--text); font-weight: 600; }
+
+/* ===== BADGES ===== */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-red { background: var(--red-bg); color: var(--red); }
+.badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+.badge-gray { background: var(--gray-bg); color: #94a3b8; }
+.badge-orange { background: rgba(249,115,22,0.12); color: #fb923c; }
+
+/* ===== ALERTS ===== */
+.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 18px; }
+.alert-card { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 12px; border: 1px solid; }
+.alert-card.red { background: var(--red-bg); border-color: rgba(239,68,68,0.3); }
+.alert-card.yellow { background: var(--yellow-bg); border-color: rgba(245,158,11,0.3); }
+.alert-card.orange { background: rgba(249,115,22,0.1); border-color: rgba(249,115,22,0.3); }
+.alert-icon { width: 44px; height: 44px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.alert-card.red .alert-icon { background: rgba(239,68,68,0.2); }
+.alert-card.yellow .alert-icon { background: rgba(245,158,11,0.2); }
+.alert-card.orange .alert-icon { background: rgba(249,115,22,0.2); }
+.alert-num { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+.alert-txt { font-size: 11.5px; color: var(--text-2); margin-top: 4px; line-height: 1.5; }
+
+/* ===== CHARTS ===== */
+.chart-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+@media (max-width: 1100px) { .chart-grid { grid-template-columns: 1fr; } }
+.chart-box { background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+.chart-box h4 { font-size: 13px; color: var(--text-2); margin-bottom: 14px; font-weight: 600; text-align: center; }
+.chart-canvas { position: relative; height: 360px; }
+
+/* ===== GAUGES ===== */
+.gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.gauge { background: var(--panel-2); border: 1px solid var(--border); border-radius: 11px; padding: 12px; text-align: center; }
+.gauge h5 { font-size: 11px; color: var(--text-2); min-height: 30px; margin-bottom: 6px; font-weight: 500; line-height: 1.3; }
+.gauge-canvas { position: relative; height: 110px; }
+.gauge-val { font-size: 12px; color: var(--text-2); margin-top: 2px; font-weight: 600; }
+
+/* ===== PROGRESS BARS ===== */
+.progress-list { display: flex; flex-direction: column; gap: 10px; }
+.progress-item { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.progress-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12.5px; flex-wrap: wrap; gap: 6px; }
+.progress-head .name { color: var(--text); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.progress-head .stat { color: var(--text-2); font-weight: 500; }
+.progress-head .stat strong { color: var(--text); font-weight: 700; }
+.progress-bar { background: var(--bg); border-radius: 999px; height: 8px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 999px; transition: width 0.6s; }
+.fill-green { background: linear-gradient(90deg, #10b981, #059669); }
+.fill-blue { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+.fill-red { background: linear-gradient(90deg, #ef4444, #dc2626); }
+.fill-yellow { background: linear-gradient(90deg, #f59e0b, #d97706); }
+.fill-gray { background: linear-gradient(90deg, #6b7280, #4b5563); }
+
+/* ===== OBJECTIVE CARDS ===== */
+.obj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.obj-card { background: var(--bg-2); border: 1px solid var(--border); border-right: 4px solid var(--accent); border-radius: 12px; padding: 16px; position: relative; transition: all 0.2s; cursor: help; }
+.obj-card.s-complete { border-right-color: var(--green); }
+.obj-card.s-progress { border-right-color: var(--blue); }
+.obj-card.s-stalled { border-right-color: var(--red); }
+.obj-card.s-notstarted { border-right-color: var(--gray); }
+.obj-card:hover { transform: translateY(-2px); border-color: var(--border-2); box-shadow: 0 10px 24px rgba(0,0,0,0.3); }
+.obj-num { position: absolute; top: 12px; left: 12px; width: 26px; height: 26px; background: var(--bg); border: 1px solid var(--border-2); color: var(--text-2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.obj-title { font-size: 13.5px; color: var(--text); font-weight: 700; padding-left: 36px; min-height: 36px; margin-bottom: 6px; line-height: 1.4; }
+.obj-project { font-size: 11.5px; color: var(--text-3); margin-bottom: 10px; line-height: 1.4; }
+.obj-kpi { background: var(--bg); border-radius: 8px; padding: 10px; margin-bottom: 10px; border: 1px solid var(--border); }
+.obj-kpi-name { font-size: 10.5px; color: var(--text-3); margin-bottom: 4px; }
+.obj-values { font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: 4px; }
+.obj-values .cur { color: var(--accent); font-size: 16px; }
+.obj-values .sep { color: var(--text-3); font-weight: 400; }
+.obj-values .tgt { color: var(--green); }
+.obj-values .unit { font-size: 10px; color: var(--text-3); font-weight: 500; margin-right: auto; }
+.obj-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px; color: var(--text-3); flex-wrap: wrap; gap: 6px; }
+
+/* ===== FILTERS BAR ===== */
+.filter-bar { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.filter-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.filter-label { font-size: 11px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-left: 4px; }
+.filter-chip { background: var(--bg-2); border: 1px solid var(--border-2); color: var(--text-2); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.filter-chip:hover { background: var(--hover); color: var(--text); }
+.filter-chip.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* ===== DEPT CARDS (OVERVIEW) ===== */
+.dept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.dept-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+.dept-card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, transparent 50%, currentColor 200%); opacity: 0.05; pointer-events: none; }
+.dept-card:hover { transform: translateY(-3px); border-color: var(--border-2); box-shadow: 0 16px 32px rgba(0,0,0,0.4); }
+.dept-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.dept-card-icon { width: 44px; height: 44px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.dept-card-name { font-size: 14.5px; color: var(--text); font-weight: 700; }
+.dept-card-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.dept-card-stat { font-size: 32px; font-weight: 800; color: var(--text); letter-spacing: -1px; line-height: 1; margin-bottom: 4px; }
+.dept-card-stat .pct { font-size: 16px; color: var(--text-2); font-weight: 600; }
+.dept-card-bar { background: var(--bg); border-radius: 999px; height: 6px; overflow: hidden; margin: 12px 0; }
+.dept-card-fill { height: 100%; border-radius: 999px; }
+.dept-card-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-3); }
+.dept-card-meta .item { display: flex; align-items: center; gap: 5px; }
+
+/* ===== TOOLTIP ===== */
+.tooltip { position: fixed; background: var(--bg-2); border: 1px solid var(--border-2); color: var(--text); padding: 10px 14px; border-radius: 8px; font-size: 12px; max-width: 320px; z-index: 9999; display: none; pointer-events: none; box-shadow: 0 16px 32px rgba(0,0,0,0.4); line-height: 1.5; }
+
+/* ===== MODAL ===== */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal-overlay.hidden { display: none; }
+.modal { background: var(--panel); border: 1px solid var(--border-2); border-radius: 16px; padding: 28px; max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 30px 60px rgba(0,0,0,0.5); }
+.modal h2 { font-size: 20px; color: var(--text); margin-bottom: 6px; font-weight: 800; }
+.modal .subtitle { color: var(--text-2); font-size: 13.5px; margin-bottom: 20px; }
+.modal-close { background: var(--raised); border: 1px solid var(--border-2); color: var(--text-2); width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; float: left; margin-top: -8px; }
+.modal-close:hover { background: var(--hover); color: var(--text); }
+
+.step { display: flex; gap: 12px; padding: 12px; background: var(--bg-2); border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); }
+.step-num { flex-shrink: 0; width: 28px; height: 28px; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.step-body { font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.step-body code { background: var(--bg); color: #93c5fd; padding: 2px 6px; border-radius: 4px; font-family: 'Courier New', monospace; direction: ltr; display: inline-block; font-size: 11.5px; }
+.step-body strong { color: var(--text); }
+
+.input-group { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.input-group input { flex: 1; min-width: 250px; padding: 12px; background: var(--bg); border: 1px solid var(--border-2); color: var(--text); border-radius: 10px; font-size: 13px; direction: ltr; text-align: left; font-family: 'Courier New', monospace; }
+.input-group input:focus { outline: none; border-color: var(--accent); }
+.input-group button { padding: 12px 24px; background: var(--accent); color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px; }
+.input-group button:hover { background: #4f46e5; }
+.error-msg { color: var(--red); background: var(--red-bg); padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 12.5px; display: none; }
+
+/* ===== LOADING ===== */
+.loading { text-align: center; padding: 60px 20px; color: var(--text-2); }
+.spinner { border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; width: 36px; height: 36px; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== SETUP BANNER ===== */
+.setup-banner { background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.05)); border: 1px solid rgba(99,102,241,0.3); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.setup-banner-text strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 14px; }
+.setup-banner-text span { color: var(--text-2); font-size: 12.5px; }
+.btn-primary { background: var(--accent); color: white; border: none; padding: 9px 18px; border-radius: 9px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 12.5px; }
+.btn-primary:hover { background: #4f46e5; }
+.btn-secondary { background: var(--raised); color: var(--text); border: 1px solid var(--border-2); padding: 9px 18px; border-radius: 9px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 12.5px; }
+.btn-secondary:hover { background: var(--hover); }
+
+@media print {
+  .sidebar, .topnav, .modal-overlay, .filter-bar { display: none !important; }
+  .app { grid-template-columns: 1fr; }
+  body { background: white; color: black; }
+  .section, .kpi-card, .obj-card { background: white !important; border: 1px solid #e5e7eb !important; color: black !important; box-shadow: none !important; break-inside: avoid; }
+  .section-title, .kpi-value, .obj-title, .strong { color: #111 !important; }
+  .text-2, .kpi-label, .obj-project { color: #555 !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-text">
+          <h1>نظام متابعة الأداء</h1>
+          <p>الخطة التنفيذية 2026</p>
+        </div>
+      </div>
+    </div>
+    <nav class="nav" id="sidebar-nav"></nav>
+    <div class="sidebar-footer">
+      <div style="margin-bottom: 6px;">📊 8 إدارات · 84 مؤشراً</div>
+      <div>التحديث التلقائي من Google Sheets</div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topnav">
+      <div class="topnav-left">
+        <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+        <div class="breadcrumb" id="breadcrumb">
+          <span>الصفحة الرئيسية</span>
+        </div>
+      </div>
+      <div class="topnav-right">
+        <span class="status-pill" id="conn-status"><span class="dot"></span><span>جاهز</span></span>
+        <button class="icon-btn" onclick="refreshCurrent()" title="تحديث البيانات">🔄</button>
+        <button class="icon-btn" onclick="openSettings()" title="الإعدادات">⚙️</button>
+        <button class="icon-btn" onclick="window.print()" title="تصدير PDF">🖨️</button>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <div class="loading"><div class="spinner"></div>جارٍ تحميل النظام...</div>
+    </main>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<!-- Setup Modal -->
+<div class="modal-overlay hidden" id="setup-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSetup()">×</button>
+    <h2 id="setup-title">🔗 ربط بـ Google Sheets</h2>
+    <div class="subtitle" id="setup-subtitle">اتبع الخطوات لربط البيانات</div>
+    <div id="setup-steps"></div>
+    <div class="input-group">
+      <input type="text" id="sheet-id-input" placeholder="الصق Sheet ID أو الرابط الكامل">
+      <button onclick="saveSheet()">ربط</button>
+    </div>
+    <div class="error-msg" id="setup-error"></div>
+    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3);">
+      💡 لا تغيّر أسماء الأعمدة. 🔒 الـ ID يُحفظ في متصفحك فقط.
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay hidden" id="settings-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSettings()">×</button>
+    <h2>⚙️ إعدادات الربط بـ Google Sheets</h2>
+    <div class="subtitle">إدارة ربط كل إدارة بشيت Google الخاص بها</div>
+    <div id="settings-list"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DEPARTMENT METADATA (preserves existing localStorage keys)
+// ============================================================
+const DEPTS = [
+  { id: "hr",       nameAr: "الموارد البشرية",        icon: "👥", color: "#3b82f6", storageKey: "hr_dashboard_sheet_id" },
+  { id: "it",       nameAr: "تقنية المعلومات",         icon: "💻", color: "#06b6d4", storageKey: "it_dashboard_sheet_id" },
+  { id: "gov",      nameAr: "الحوكمة والتميز",          icon: "⚖️", color: "#a855f7", storageKey: "gov_dashboard_sheet_id" },
+  { id: "comm",     nameAr: "الاتصال والشراكات",       icon: "📣", color: "#f97316", storageKey: "comm_dashboard_sheet_id" },
+  { id: "training", nameAr: "مركز التدريب",             icon: "🎓", color: "#ec4899", storageKey: "training_dashboard_sheet_id" },
+  { id: "empower",  nameAr: "التمكين التعاوني",         icon: "🤝", color: "#818cf8", storageKey: "empower_dashboard_sheet_id" },
+  { id: "legal",    nameAr: "الشؤون القانونية",         icon: "📜", color: "#94a3b8", storageKey: "legal_dashboard_sheet_id" },
+  { id: "projects", nameAr: "إدارة المشاريع",            icon: "🌲", color: "#22c55e", storageKey: "projects_dashboard_sheet_id" },
+];
+
+const STATUS_META = {
+  complete:   { label: "مكتمل",   color: "#10b981", badge: "badge-green",  icon: "✓" },
+  progress:   { label: "جاري",    color: "#3b82f6", badge: "badge-blue",   icon: "↻" },
+  stalled:    { label: "متعثر",   color: "#ef4444", badge: "badge-red",    icon: "!" },
+  notstarted: { label: "لم يبدأ", color: "#6b7280", badge: "badge-gray",   icon: "○" },
+};
+
+const SHEET_NAME = "البيانات";
+
+// ============================================================
+// FALLBACK DATA — extracted from existing dashboards
+// ============================================================
+const FALLBACK = {
+  hr: [
+    { num:1, objective:"رفع نسبة الالتزام بالأنظمة والقرارات المتعلقة بالعمل", project:"تحديث عقود الموظفين", description:"مراجعة وتحديث عقود الموظفين المتعاونين والرسميين بما يضمن توافقها مع التحديثات الأخيرة على نظام العمل", kpi:"نسبة الالتزام بالأنظمة والقرارات", baseline:"0.92", current:100, target:100, unit:"%", status:"complete", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:2, objective:"استقطاب الكفاءات لشغل الوظائف الشاغرة خلال العام", project:"تفعيل برنامج تمهير للمجلس", description:"التسجيل في برنامج تمهير واستقطاب الوظائف الشاغرة والاستفادة من الدعم", kpi:"عدد  استقطاب متدربي تمهير من اجمالي الشواغر", baseline:"2", current:0, target:2, unit:"متدرب", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"الموارد البشرية", subResp:"الإدارات المستفيدة", output:"" },
+    { num:3, objective:"استقطاب الكفاءات لشغل الوظائف الشاغرة خلال العام", project:"خطة استقطاب الكفاءات", description:"حصر الوظائف الشاغرة،و التواصل مع الإدارة التقنية في المجلس للإعلان عن الوظائف الشاغرة في موقع المجلس ولينكدان، والتواصل مع مواقع إعلانات التوظيف", kpi:"عدد الوظائف التي تم التوظيف عليها من إجمالي الوظائف الشاغرة", baseline:"3", current:7, target:3, unit:"وحدة", status:"complete", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"الإدارات المستفيدة", output:"" },
+    { num:4, objective:"تطوير السياسات والإجراءات للموارد البشرية", project:"مشروع تطوير سياسات الموارد البشرية", description:"تحديث  وعمل مسودات سياسات الموارد البشرية  ( التوظيف ، إنهاء العلاقة التعاقدية ، الحضور والانصراف ، العمل الإضافي ، الإجازات )", kpi:"عدد السياسات والإجراءات المطورة", baseline:"0", current:0, target:5, unit:"إجراء", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:5, objective:"تطبيق وتطوير نظام تقييم الأداء الوظيفي", project:"تطبيق نظام تقييم الأداء الوظيفي", description:"تنفيذ التقييم الربع سنوي وإصدار التقارير", kpi:"عدد تقارير تقييم الأداء الوظيفي تقرير كل ربع سنة", baseline:"يحدد لاحقاً", current:1, target:4, unit:"تقرير", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:6, objective:"تطبيق وتطوير نظام تقييم الأداء الوظيفي", project:"تحسين نظام تقييم الأداء الوظيفي", description:"ملاحظة الإشكاليات وعيوب تقييم الأداء الوظيفي الحالي وإبداء المرئيات لتحسينه وتطويره.", kpi:"عدد التقارير الربعية لرصد الملاحظات والعيوب", baseline:"يحدد لاحقاً", current:1, target:4, unit:"وحدة", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:7, objective:"تطبيق وتطوير نظام تقييم الأداء الوظيفي", project:"تحسين نظام تقييم الأداء الوظيفي", description:"تحسين نظام تقييم الأداء الوظيفي", kpi:"نسبة الأخطاء التي رصدها ومعالجتها من إجمالي الأخطاء", baseline:"0", current:95, target:95, unit:"%", status:"complete", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:8, objective:"تطوير نماذج الموارد البشرية", project:"تطوير نماذج الموارد البشرية", description:"تحديث بعض نماذج الموارد البشرية للنماذج التالية : (نموذج تقييم المقابلة الشخصية، نموذج إنذار كتابي، نموذج مهمات العمل)", kpi:"عدد النماذج المطورة", baseline:"يحدد لاحقاً", current:3, target:3, unit:"وحدة", status:"complete", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:9, objective:"دراسة الاحتياجات التدريبية للموظفين", project:"دراسة الاحتياجات التدريبية للموظفين", description:"إعداد وتحليل استبيانات الاحتياج التدريبي بالتنسيق مع مركز التدريب.", kpi:"نسبة دراسات الاحتياج التدريبية من إجمالي الموظفين في المجلس", baseline:"يحدد لاحقاً", current:94, target:90, unit:"%", status:"complete", beneficiary:"employees", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"الموظفون", output:"" },
+    { num:10, objective:"رفع معدل رضا الموظفين من خدمات الموارد البشرية", project:"تحسين خدمات الموارد البشرية", description:"قياس الرضا عن طريق استبيان يعمم على الموظفين ومعالجة الملاحظات", kpi:"معدل رضا الموظفين", baseline:"يحدد لاحقاً", current:94, target:85, unit:"%", status:"complete", beneficiary:"employees", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"الموظفون", output:"" },
+    { num:11, objective:"رفع معدل رضا الموظفين من خدمات الموارد البشرية", project:"مشروع إدارة الشكاوى والمقترحات", description:"مشروع إدارة الشكاوى والمقترحات", kpi:"نسبة معالجة الشكاوى من إجمالي الشكاوى", baseline:"0", current:0, target:95, unit:"%", status:"progress", beneficiary:"employees", quarter:"q1", priority:"critical", mainResp:"الموارد البشرية", subResp:"الموظفون", output:"" },
+    { num:12, objective:"أتمتة عمليات الموارد البشرية بالتنسيق مع إدارة تقنية المعلومات واستبدال وتطوير جهاز البصمة", project:"اتمتة  عمليات الموارد البشرية", description:"تحويل بعض العمليات إلى أنظمة إلكترونية بالتنسيق مع وحدة تقنية المعلومات ( مشروع التوقيع الإلكتروني طلب تعريف راتب ، طلبات مهمات الانتداب ، عمليات التوظيف )", kpi:"نسبة العمليات المؤتمتة من إجمالي العمليات", baseline:"يحدد لاحقاً", current:23, target:70, unit:"%", status:"progress", beneficiary:"admins", quarter:"q1", priority:"medium", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:13, objective:"أتمتة عمليات الموارد البشرية بالتنسيق مع إدارة تقنية المعلومات واستبدال وتطوير جهاز البصمة", project:"مشروع تطوير جهاز تسجيل الحضور والانصراف", description:"مشروع تطوير جهاز تسجيل الحضور والانصراف", kpi:"عدد الأجهزة المتطورة لتسجيل الحضور والانصراف", baseline:"يحدد لاحقاً", current:1, target:2, unit:"جهاز", status:"progress", beneficiary:"admins", quarter:"q1", priority:"medium", mainResp:"الموارد البشرية", subResp:"جميع الإدارات", output:"" },
+    { num:14, objective:"برنامج ولاء للموظفين", project:"برنامج ولاء الموظفين", description:"البحث عن اتفاقيات مع عدة جهات لتقديم خصومات لموظفو المجلس لتعزيز الانتماء", kpi:"عدد الاتفاقيات المبرمة مع الجهات لتقديم خصومات للموظفين", baseline:"يحدد لاحقاً", current:3, target:3, unit:"وحدة", status:"complete", beneficiary:"employees", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"الموظفون", output:"" },
+    { num:15, objective:"تهيئة الموظف الجديد", project:"برنامج تهيئة الموظف الجديد", description:"إعداد ملف تعريفي يوضح ماهو نشاط المجلس والقطاع التعاوني و تعريف الموظف بالمهام والمسؤوليات", kpi:"نسبة الموظفين الجدد الحاصلين على برنامج التهيئة", baseline:"يحدد لاحقاً", current:87.5, target:100, unit:"%", status:"progress", beneficiary:"employees", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"الموظفون", output:"" },
+    { num:16, objective:"جوائز بيئة العمل وشهادات الايزو في الإدارة", project:"جائزة بيئة العمل", description:"العمل على تحسين بيئة العمل للحصول على جوائز بيئة العمل.", kpi:"جائزة أفضل بيئة عمل", baseline:"يحدد لاحقاً", current:1, target:1, unit:"جائزة", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"الموارد البشرية", subResp:"الإدارة العليا", output:"" },
+    { num:17, objective:"جوائز بيئة العمل وشهادات الايزو في الإدارة", project:"الحصول على شهادة الأيزو", description:"استيفاء متطلبات وتدقيق الأيزو", kpi:"شهادة الأيزو في الإدارة المكتسبة", baseline:"يحدد لاحقاً", current:0, target:1, unit:"شهادة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"الموارد البشرية", subResp:"الإدارة العليا", output:"" }
+  ],
+  it: [
+    { num:1, objective:"تطوير و صيانة البنية التحتية", project:"هيكلة الكابينة الرئيسية بالمجلس وتمديدات البنية التحتية", description:"إعادة هيكلة الكابينة الداخلية الرئيسية للمجلس واعادة ترتيب البنبية التحتية بما يتناسق و بالتزامن مع تغيير الديكورات الذي سيتم تنفيذة من قبل المجلس و الاستغناء عن اكبر عدد من التمديدات الغير لازمة وتغيير مواضع التمديدات الخاصة بالشبكة و إزالة الاجهزة الغير مستخدمة من الكابينة الرئيسية", kpi:"نسبة إنجاز إعادة هيكلة الكبينة الرئيسية بالمجلس", baseline:"0.25", current:95, target:90, unit:"%", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:2, objective:"تطوير الخوادم الداخلية للمجلس", project:"دمج عدد 4 خوادم في خادم واحد وتفعيل واستخدام الخوادم التخيلية VMWARE", description:"تقسيم الخادم الرئيسي الملموس ونقل الخوادم الاخرى اليه عن طريق استخدام VMWare  وهي خوادم تخيلية داخل خادم رئيسي ملموس يتم التعامل معها كخوادم ملموسة لتقليل عدد الخوادم المنفصلة حيث تم في عام 2025 دمج خادمين وسيتم دمج الخادمين الاخرى عليه", kpi:"دمج عدد 4 خوادم في خادم واحد وتفعيل واستخدام الخوادم التخيلية VMWARE", baseline:"2", current:3, target:2, unit:"خادم", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:3, objective:"تطوير الخوادم الداخلية للمجلس", project:"تفعيل النسخ الاحتياطي الشهري التلقائي للخوادم 12 مرة في السنة", description:"أنشاء جدولة تفاعلية تلقائية للنسخ الاحتياطي للخوادم كاملة ليتم كل شهر بشكل تلقائي على جزء النسخ الاحتياطي في مساحة التخزين على الخادم و أيضاء يتم بشكل تلقائي شهري على مساحة تخزين خارجية لضمان", kpi:"تفعيل النسخ الاحتياطي الشهري التلقائي للخوادم 12 مرة في السنة", baseline:"يحدد لاحقا", current:6, target:12, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:4, objective:"تطوير الخوادم الداخلية للمجلس", project:"تفعيل خادمي الاتصال على خادم تخيلي واحد", description:"نقل ودمج خادمي الاتصال Yealink و خادم Avaya  في خادم تخيلي واحد فقط و الاستغناء عن الخادم الملموس الخاف بتحويلات Avaya  لقدم اصدارة وتوقف التحديثات اللازمة عليه حيث أن التطبيقات الخاصة بمنافذ الاتصال بحاجة الى تحديث مستمر", kpi:"تفعيل خادمي الاتصالات في خادم رئيسي تخيلي واحد", baseline:"2", current:1, target:1, unit:"خادم", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:5, objective:"رفع جودة خدمة الدعم و استخدام (نظام التذاكر) بين وحدة التقنية ومنسوبي المجلس", project:"تفعيل نظام دفاتر للتذاكر التقنية", description:"التنسيق مع  سعادة الامين العام بشأن آلية توجيه الزملاء في المجلس بخصوص البدء باستخدام تذاكر دعم تقنية المعلومات على منصة دفاتر", kpi:"تفعيل نظام «دفاتر» بقرار يرسل لجميع الموظفين", baseline:"0", current:1, target:1, unit:"نظام", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:6, objective:"رفع جودة خدمة الدعم و استخدام (نظام التذاكر) بين وحدة التقنية ومنسوبي المجلس", project:"نسبة طلبات الدعم المرفوعة عبر دفاتر من إجمالي الطلبات", description:"نسبة طلبات الدعم على منصة دفاتر ومتابعتها باستمرار لأتمتة عمليات الدعم التقني التي تقدمها الوحدة لمنسوبي الملجس وضمان جودة العمل و ضمان تسجيل جميع العمليات التي تتم بين التقنية و منسوبي المجلس أما بالنسبة للمشاكل الطارئة يتم حلها فورا ومن ثم يقوم الموظف برفع الطلب على منصة دفاتر", kpi:"نسبة طلبات الدعم المرفوعة عبر دفاتر من إجمالي الطلبات", baseline:"يحدد لاحقاً", current:0, target:90, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:7, objective:"رفع جودة خدمة الدعم و استخدام (نظام التذاكر) بين وحدة التقنية ومنسوبي المجلس", project:"متوسط زمن حل المشكلة التقنية خلال يوم العمل", description:"الوقت المستغرق لحل المشاكل التقنية الفنية خلال يوم عمل للمشكلات التي تحتاج لوقت كبير كتثبيت الانظمة أو اكثر من يوم عمل لتلك  التي تحتاج الى توفير قطع أو غيرها و المشاكل التقنية الفورية ويتم مراجعة النتائج بشكل شهري لتحسين جودة العمل", kpi:"متوسط زمن الحل خلال يوم العمل", baseline:"يحدد لاحقاً", current:0, target:98, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:8, objective:"رفع جودة خدمة الدعم و استخدام (نظام التذاكر) بين وحدة التقنية ومنسوبي المجلس", project:"زيادة نسبة الوعي باستخدام الخدمات الرقمية", description:"زيادة نسبة الوعي باستخدام الخدمات الرقمية (نماذج إلكترونية،خطابات، طلبات، تقارير) من قِبل منسوبي المجلس و الحد من الطباعة الغير ضرورية بالرسائل التوعوية او عن طريق البريد الالكتروني ويتم احتساب النسبة بناء على عدد الاحبار المستهلكة خلال عام 2026 كاملا", kpi:"زيادة نسبة الوعي باستخدام الخدمات الرقمية (نماذج إلكترونية،خطابات، طلبات، تقارير) من قِبل منسوبي المجلس و الحد من الطباعة الغير ضرورية", baseline:"يحدد لاحقاً", current:15, target:60, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:9, objective:"ترقية أنظمة تشغيل أجهزة الحاسب الألي في المجلس لضمان استمرارية الأعمال", project:"ترقية أنظمة تشغيل أجهزة الحاسب الألي من Windows 10 الى Windows 11", description:"البدء بترقية أجهزة الموظفين من ويندوز 10 الى ويندوز 11 حيث ان الاصدار العاشر من ويندوز قد توقف علية الدعم والتحديث والحمايه من الشركة المصنعه وهذا يستوجب علينا البدء بالترقية اللازمة حيث أنه قد تم خلال عام 2025 ترقية عدد منها وسيتم العمل على الترقية لمنسوبي المجلس وهذا يتضمن نسخ ملفات الموظفين من كل جهاز قبل البدء بالترقية لضمان عدم فقدان البيانات.", kpi:"عدد الاجهزة التي تم ترقيتها  من Windows 10 إلى Windows 11", baseline:"9", current:8, target:16, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:10, objective:"انشاء تطبيق خاص بالمجلس لتسهيل العمليات و تقديم الدعم و الخدمات الكترونيا للموظفين و الجمعيات المنتسبة للمجلس", project:"انشاء تطبيق خاص بالمجلس", description:"البدء بوضع خطة لإنشاء تطبيق للجوال يدعم متاجر التطبيقات ليسهل العمليات اليومية للموظفين و منسوبي الجمعيات حيث أن التطبيق يظم مجموعة خدمات للموظفين و مجموعة خدمات للجمعيات التعاونية يتم مراجعتها مع سعادة الامين العام و ادارة الموارد البشرية و ادارة التمكين التعاونية", kpi:"نسبة اكتمال التطبيق وتفعيله", baseline:"يحدد لاحقاُ", current:20, target:100, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" },
+    { num:11, objective:"إنشاء قاعدة بيانات للجمعيات التعاونية", project:"إنشاء قاعدة بيانات للجمعيات التعاونية", description:"إنشاء قاعدة بيانات للجمعيات التعاونية داخل منصة دفاتر تحتوي على كافة المعلومات عن الجمعية التعاونية المضافة بالتنسيق مع إدارة التمكين", kpi:"نسبة اكتمال قاعدة البيانات خلال الربع الأول من عام 2026", baseline:"يحدد لاحقاُ", current:100, target:100, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة تقنية المعلومات", subResp:"المجلس", output:"" }
+  ],
+  gov: [
+    { num:1, objective:"تأسيس إطار عمل وحدة الحوكمة", project:"إعداد واعتماد الإطار التنظيمي لوحدة الحوكمة", description:"تحديد نطاق عمل وحدة الحوكمة وحدود مسؤوليتها.", kpi:"نسبة اكتمال واعتماد وثيقة نطاق العمل والمسؤوليات وحدود الاختصاص", baseline:"0", current:100, target:100, unit:"%", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة الحوكمة", subResp:"الرئيس التنفيذي -  مجلس الإدارة الإدارات", output:"" },
+    { num:2, objective:"إنشاء سجل حوكمة مركزي وربط الشواهد والتوصيات بما يضمن سهولة التتبع ورفع التقارير", project:"ملف متابعة الحوكمة وقاعدة بيانات", description:"تصميم ملف أكسل لمتابعة معايير الحوكمة ومؤشرات أداء المجلس مع ربطها بالشواهد", kpi:"نسبة اكتمال الملفات والمؤشرات للحوكمة داخل الملف في الوقت المحدد", baseline:"0", current:80, target:100, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة الحوكمة", subResp:"الرئيس التنفيذي  مجلس الإدارة الإدارات", output:"" },
+    { num:3, objective:"إنشاء سجل حوكمة مركزي وربط الشواهد والتوصيات بما يضمن سهولة التتبع ورفع التقارير", project:"ملف متابعة الحوكمة وقاعدة بيانات", description:"تطوير ملف قاعدة بيانات للحوكمة يشمل جميع المتطلبات", kpi:"نسبة اكتمال إدراج متطلبات الحوكمة في قاعدة البيانات", baseline:"0", current:20, target:100, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"وحدة الحوكمة", subResp:"الرئيس التنفيذي  مجلس الإدارة الإدارات", output:"" },
+    { num:4, objective:"رفع نسبة التزام المجلس بمعايير الحوكمة", project:"رفع مستوى الالتزام بمعايير الحوكمة ذات الأولوية", description:"تحديد الفجوات من التقارير السابقة للحوكمة", kpi:"نسبة التزام المجلس بمعايير الحوكمة", baseline:"0.51", current:60, target:90, unit:"%", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"وحدة الحوكمة", subResp:"الرئيس التنفيذي  مجلس الإدارة الإدارات", output:"" }
+  ],
+  comm: [
+    { num:1, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"(سلسلة حلقات مجلس كاست)", description:"(سلسلة حلقات مجلس كاست)", kpi:"عدد حلقات مجلس كاست المنشورة", baseline:"3", current:10, target:21, unit:"منشور", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"الجهات الخارجية", output:"" },
+    { num:2, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"(المساحة التعاونية) عبر منصة X", description:"(المساحة التعاونية) عبر منصة X", kpi:"عدد المساحات التفاعلية المنفذة", baseline:"3", current:2, target:9, unit:"مساحة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الجهات الخارجية", output:"" },
+    { num:3, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"إبراز قصص النجاح في القطاع التعاوني (عدسة التعاون) ربع سنوي", description:"إبراز قصص النجاح في القطاع التعاوني (عدسة التعاون) ربع سنوي", kpi:"عدد قصص النجاح التي تم إبرازها", baseline:"1", current:4, target:4, unit:"وحدة", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"إدارة الاتصال والشراكات", subResp:"الجهات الخارجية", output:"" },
+    { num:4, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"ترويج مبادرات المجلس ربع سنوي", description:"ترويج مبادرات المجلس ربع سنوي", kpi:"عدد المبادرات التي تم الترويج لها", baseline:"6", current:0, target:13, unit:"وحدة", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الإدارات + تقنية المعلومات", output:"" },
+    { num:5, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"انتاج المحتوى الإعلامي ( نافذة التعاونيات) ربع سنوي", description:"انتاج المحتوى الإعلامي ( نافذة التعاونيات) ربع سنوي", kpi:"عدد الإصدارات الإعلامية المنفذة", baseline:"0", current:1, target:4, unit:"إصدار", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الإدارات", output:"" },
+    { num:6, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"نشر المحتوى الإعلامي والتوعوي الرقمي(x-يوتيوب-سناب-تيك توك-الموقع الالكتروني-انستجرام-لينكدان )", description:"نشر المحتوى الإعلامي والتوعوي الرقمي(x-يوتيوب-سناب-تيك توك-الموقع الالكتروني-انستجرام-لينكدان )", kpi:"نشر المحتوى عبر المنصات الرقمية", baseline:"150", current:143, target:450, unit:"وحدة", status:"progress", beneficiary:"admins", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"الإدارات", output:"" },
+    { num:7, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"التغطية الأخبارية والبيانات للجمعيات والجهات الأخرى (النشرات الإسبوعية)", description:"التغطية الأخبارية والبيانات للجمعيات والجهات الأخرى (النشرات الإسبوعية)", kpi:"عدد الجمعيات والجهات التي تتم إبرازها في النشرات الدورية", baseline:"30", current:50, target:120, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"الجمعيات التعاونية", output:"" },
+    { num:8, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"صناعة المحتوى الرقمي والتصميم", description:"صناعة المحتوى الرقمي والتصميم", kpi:"عدد المواد الإعلامية المصممة", baseline:"80", current:125, target:495, unit:"وحدة", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الإدارات", output:"" },
+    { num:9, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"تنمية قاعدة متابعين حسابات المجلس عبر المحتوى الإعلامي والحملات الرقمية", description:"تنمية قاعدة متابعين حسابات المجلس عبر المحتوى الإعلامي والحملات الرقمية", kpi:"معدل نمو المتابعين", baseline:"0.067", current:1.3, target:8.3, unit:"%", status:"progress", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"إدارة الاتصال والشراكات", output:"" },
+    { num:10, objective:"تعزيز الحضور الإعلامي والاتصال المؤسسي", project:"تطوير وتوحيد الهوية المؤسسية للمجلس", description:"تطوير وتوحيد الهوية المؤسسية للمجلس", kpi:"نسبة الإلتزام بتطوير العلامة المؤسسي", baseline:"0", current:33, target:100, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"الإدارة العليا", output:"" },
+    { num:11, objective:"تعزيز التواصل الداخلي وتجربة منسوبي المجلس", project:"تنفيذ المبادرات والفعاليات الداخلية التفاعلية والعالمية", description:"تنفيذ المبادرات والفعاليات الداخلية التفاعلية والعالمية", kpi:"عدد المبادرات الداخلية والخارجية التفاعلية المنفذة", baseline:"12", current:3, target:13, unit:"وحدة", status:"progress", beneficiary:"employees", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"منسوبي المجلس", output:"" },
+    { num:12, objective:"تعزيز التواصل الداخلي وتجربة منسوبي المجلس", project:"تفعيل قنوات التواصل الداخلي (بريد)", description:"تفعيل قنوات التواصل الداخلي (بريد)", kpi:"عدد البريد الداخلي المرسل", baseline:"20", current:30, target:54, unit:"وحدة", status:"progress", beneficiary:"employees", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"منسوبي المجلس", output:"" },
+    { num:13, objective:"تعزيز التواصل الداخلي وتجربة منسوبي المجلس", project:"تفعيل التواصل العكسي لمنسوبي المجلس باللقائات الدورية", description:"تفعيل التواصل العكسي لمنسوبي المجلس باللقائات الدورية", kpi:"عدد اللقائات لتفعيل التواصل العكسي", baseline:"1", current:2, target:5, unit:"وحدة", status:"progress", beneficiary:"employees", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"منسوبي المجلس", output:"" },
+    { num:14, objective:"تعزيز التواصل الداخلي وتجربة منسوبي المجلس", project:"تصميم وتنفيذ استبيان لقياس فعالية قنوات التواصل الداخلي", description:"تصميم وتنفيذ استبيان لقياس فعالية قنوات التواصل الداخلي", kpi:"نسبة رضا منسوبي المجلس عن فعالية قنوات التواصل الداخلي", baseline:"0", current:38, target:85, unit:"%", status:"progress", beneficiary:"employees", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"منسوبي المجلس", output:"" },
+    { num:15, objective:"تعزيز الشراكات والحضور الخارجي", project:"تفعيل ملف الشراكات", description:"تفعيل ملف الشراكات", kpi:"عدد الشراكات المفعلة", baseline:"0", current:0, target:5, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الجهات الخارجية", output:"" },
+    { num:16, objective:"تعزيز الشراكات والحضور الخارجي", project:"المشاركة في المعارض والزيارات الميدانية", description:"المشاركة في المعارض والزيارات الميدانية", kpi:"عدد المشاركات في المعارض والزيارات الميدانية", baseline:"9", current:3, target:14, unit:"مشاركة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الجهات الخارجية", output:"" },
+    { num:17, objective:"تعزيز الشراكات والحضور الخارجي", project:"المشاركة في المعارض والفعاليات الدولية حضوري\\عن بعد", description:"المشاركة في المعارض والفعاليات الدولية حضوري\\عن بعد", kpi:"عدد المشاركات  في المعارض والفعاليات الدولية", baseline:"1", current:0, target:5, unit:"مشاركة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة الاتصال والشراكات", subResp:"الجهات الخارجية الدولية", output:"" },
+    { num:18, objective:"تعزيز الشراكات والحضور الخارجي", project:"إنتاج المحتوى متعدد اللغات", description:"إنتاج المحتوى متعدد اللغات", kpi:"عدد المواد الإعلامية المنشورة بلغات متعددة", baseline:"0", current:25, target:50, unit:"منشور", status:"progress", beneficiary:"admins", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"إدارة الاتصال والشراكات", output:"" },
+    { num:19, objective:"تمكين الإدارات بالدعم الاتصالي والإعلامي", project:"إعداد وتصميم المحتوى الإعلامي للإدارات", description:"إعداد وتصميم المحتوى الإعلامي للإدارات", kpi:"عدد الطلبات الإعلامية المنفذة", baseline:"20", current:66, target:80, unit:"طلب", status:"progress", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"إدارة الاتصال والشراكات", subResp:"الإدارات", output:"" },
+    { num:20, objective:"التوعية المجتمعية وقياس الأثر الاتصالي", project:"المعرفة التعاونية المستدامة", description:"المعرفة التعاونية المستدامة", kpi:"عدد الحملات  التوعوية المنفذة", baseline:"1", current:3, target:3, unit:"وحدة", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"إدارة الاتصال والشراكات", subResp:"المجتمع", output:"" },
+    { num:21, objective:"التوعية المجتمعية وقياس الأثر الاتصالي", project:"نشر المحتوى التوعوي ( قناة واتساب )", description:"نشر المحتوى التوعوي ( قناة واتساب )", kpi:"عدد الرسائل المرسلة في قناة الواتس اب", baseline:"0", current:34, target:90, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة الاتصال والشراكات", subResp:"الجمعيات التعاونية", output:"" }
+  ],
+  training: [
+    { num:1, objective:"تنفيذ (20) دورة تدريبية خلال عام 2026م وتطبيق آلية لقياس أثر التدريب عبر تقييم بعدي موحد", project:"تنفيذ الخطة السنوية للدورات التدريبية.", description:"تنفيذ الخطة السنوية المعتمدة للدورات التدريبية خلال عام 2026م وفق الجدول الزمني الذي سوف يتم إعداده وأخذ الاعتماد عليه من الإدارة العليا", kpi:"عدد الدورات التدريبية المنفذة خلال عام 2026م من إجمالي الدورات", baseline:"يحدد لاحقاً", current:8, target:20, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"مركز التدريب", subResp:"المتدربون/ المدربون", output:"" },
+    { num:2, objective:"تنفيذ (20) دورة تدريبية خلال عام 2026م وتطبيق آلية لقياس أثر التدريب عبر تقييم بعدي موحد", project:"قياس الأثر التدريبي للدورات التدريبية.", description:"استخدام أدوات ونماذج معتمدة لقياس الأثر التدريبي للدورات المنفذة وتحليل نتائجها", kpi:"نسبة الاستبانات قياس الأثر التي تم تطبيقها في الدورات التدريبية من إجمالي الدورات", baseline:"يحدد لاحقاً", current:40, target:100, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"مركز التدريب", subResp:"المتدربون/الإدارة العليا", output:"" },
+    { num:3, objective:"تعزيز التحول الرقمي في التدريب من خلال تفعيل منصة التدريب إلكترونية وتنفيذ البرامج التدريبية عبرها", project:"تفعيل منصة التدريب الإلكترونية.", description:"استكمال الخطوات اللازمة من دفع المقابل المالي للشركة، وفتح حساب للمجلس على المنصة، وتدريب العاملين بالمركز على استخدام المنصة ونحو ذلك من الإجراءات اللازمة لتفعيل منصة التدريب الإلكترونية", kpi:"عدد الدورات التدريبية المنفذة عبر المنصة من إجمالي الدورات التدريبية", baseline:"يحدد لاحقاً", current:0.2, target:0.7, unit:"وحدة", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"مركز التدريب", subResp:"المتدربون/المدربون/الشركة المشغلة/الإدارة المالية/المركز الوطني للتعليم الإلكتروني", output:"" },
+    { num:4, objective:"تنفيذ دورات تدريبية لرفع كفاءة المستفيدين بما لا يقل عن (500) مستفيد/متدرب خلال عام 2026م.", project:"تحقيق عدد مستفيدين من الدورات التدريبية خلال عام 2026 بما لا يقل عن (500) متدرب.", description:"تنفيذ البرامج التدريبية بما يحقق مستهدف عدد المستفيدين من الدورات التدريبية خلال عام 2026م بما لا يقل عن (500) متدرب", kpi:"عدد المتدربين المستفيدين من الدورات التدريبية خلال عام 2026م", baseline:"يحدد لاحقاً", current:265, target:500, unit:"متدرب", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"مركز التدريب", subResp:"المتدربون/المدربون", output:"" },
+    { num:5, objective:"بناء شراكات تدريبية متخصصة لتطوير وتنفيذ البرامج التدريبية", project:"إقامة شراكات تدريبية متخصصة لتطوير البرامج التدريبية المقدمة للقطاع التعاوني.", description:"تنظيم وإقامة شراكات تدريبية متخصصة وفق الأطر النظامية المعتمدة بما يدعم تطوير البرامج التدريبية المقدمة للقطاع التعاوني", kpi:"عدد اتفاقيات الشراكة الموقعة مع جهات تدريبية خلال عام 2026م", baseline:"يحدد لاحقاً", current:3, target:1, unit:"شراكة", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"مركز التدريب", subResp:"الجهات التدريبية/المتدربون", output:"" },
+    { num:6, objective:"زيادة عدد المنافسات الحكومية ذات العلاقة بمجال التدريب التي تم تقديمها عبر منصة اعتماد", project:"التقديم على المنافسات الحكومية في مجال التدريب المطروحة عبر منصة اعتماد.", description:"متابعة المنافسات الحكومية ذات العلاقة بمجال التدريب المطروحة عبر منصة اعتماد، والتقديم عليها وفق الأنظمة والإجراءات المعتمدة", kpi:"عدد المناقصات الحكومية التي تم التقديم عليها عبر منصة اعتماد", baseline:"1", current:2, target:3, unit:"وحدة", status:"notstarted", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"مركز التدريب", subResp:"الجهات الحكومية/إدارة المشاريع", output:"" }
+  ],
+  empower: [
+    { num:1, objective:"إنشاء وتشغيل حاضنات ومسرعات أعمال للكيانات التعاونية في مناطق المملكة", project:"حاضنة (مُكنة) إنشاء وتشغيل حاضنات ومسرعات أعمال للكيانات التعاونية", description:"تأمين حاضنات ومسرعات أعمال بالشراكة مع الجمعيات والجهات ذات الصلة", kpi:"عدد الجمعيات التعاونية المستفيدة من الحاضنات والمسرعات", baseline:"0", current:0, target:15, unit:"حاضنة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:2, objective:"إعداد دراسة مرجعية لتحديد احتياجات القطاع التعاوني من البرامج والخدمات بالتنسيق مع احد بيوتات الخبرة المتخصصة", project:"إعداد دراسة مرجعية لاحتياجات القطاع التعاوني من البرامج والخدمات", description:"طرح الدراسة لأحد بيوت الخبرة والمراكز البحثية", kpi:"وصفي", baseline:"لا يوجد", current:0, target:0, unit:"", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية والجهات ذات العلاقة", output:"" },
+    { num:3, objective:"إقامة سوق للتعاونيات متنقل بالتعاون مع الجهات ذات العلاقة والبحث عن رعايات لتغطيتها", project:"(رواج) إقامة سوق للتعاونيات متنقل بالتعاون مع الجهات ذات العلاقة والبحث عن رعايات لتغطيتها", description:"تسويق منتجات الجمعيات التعاونية عبر سوق متنقل مؤقت", kpi:"عدد", baseline:"0", current:0, target:1, unit:"سوق", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية والجهات ذات العلاقة", output:"" },
+    { num:4, objective:"تدريب وتأهيل الكفاءات الوطنية الشابة من حديثي التخرج لقيادة وتطوير القطاع التعاوني وتعزيز دوره في التنمية الاقتصادية المستدامة.", project:"(نواة) تدريب وتأهيل الكفاءات الوطنية الشابة من حديثي التخرج لقيادة وتطوير القطاع التعاوني وتعزيز دوره في التنمية الاقتصادية المستدامة.", description:"برنامج تأهيلي مكثف يجمع بين الدورات التدريبية، العمل الإداري في المجلس، والتدريب الميداني بالجمعيات؛ لدمج المعرفة بالتطبيق وتمكين الخريجين.\"", kpi:"عدد المتدربين في البرنامج", baseline:"0", current:0, target:5, unit:"متدرب", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:5, objective:"تدريب وتأهيل الكفاءات الوطنية الشابة من حديثي التخرج لقيادة وتطوير القطاع التعاوني وتعزيز دوره في التنمية الاقتصادية المستدامة.", project:"(نواة) تدريب وتأهيل الكفاءات الوطنية الشابة من حديثي التخرج لقيادة وتطوير القطاع التعاوني وتعزيز دوره في التنمية الاقتصادية المستدامة.", description:"(نواة) تدريب وتأهيل الكفاءات الوطنية الشابة من حديثي التخرج لقيادة وتطوير القطاع التعاوني وتعزيز دوره في التنمية الاقتصادية المستدامة.", kpi:"نسبة المتوظفين بعد البرنامج", baseline:"0", current:0, target:60, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:6, objective:"تطوير وتطبيق إطار مؤسسي لمعالجة الجمعيات التعاونية المتعثرة والمتوقف", project:"تطوير وتطبيق إطار مؤسسي لمعالجة الجمعيات التعاونية المتعثرة والمتوقف", description:"بناء  إطار مؤسسي متكامل لمعالجة أوضاع الجمعيات التعاونية المتعثرة والمتوقفة، من خلال بناء  دليل معتمد وإعداد النماذج اللازمة لتشخيص أسباب التعثر، وتحديد مسارات المعالجة المناسبة، ومتابعة تنفيذها بما يسهم في تعزيز استدامة الجمعيات ورفع كفاءتها التشغيلية والإدارية والمالية.", kpi:"بناء دليل لمعالجة الجمعيات المتعثرة والمتوقفة واعتماده من صاحب الصلاحية", baseline:"لا يوجد", current:0, target:0, unit:"", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:7, objective:"تطوير وتطبيق إطار مؤسسي لمعالجة الجمعيات التعاونية المتعثرة والمتوقف", project:"تطوير وتطبيق إطار مؤسسي لمعالجة الجمعيات التعاونية المتعثرة والمتوقف", description:"تطوير وتطبيق إطار مؤسسي لمعالجة الجمعيات التعاونية المتعثرة والمتوقف", kpi:"نسبة إنجاز معالجة التعاونيات المتعثرة وفق المستهدف المرحلي لعام 2026", baseline:"0", current:0, target:60, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:8, objective:"متابعة القرارات والأنظمة والمبادرات ذات الأثر على القطاع التعاوني", project:"(المرجع المعرفي) متابعة القرارات والأنظمة والمبادرات ذات الأثر على القطاع التعاوني", description:"حصر القرارات والتنظيمات", kpi:"عدد القرارات أو المبادرات التي تم جمعها خلال العام", baseline:"لاحقا", current:29, target:6, unit:"قرار", status:"complete", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:9, objective:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", project:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", description:"إعداد نماذج قياس الأثر لجميع الفعاليات الخاصة بالإدارة خلال عام 2026م", kpi:"اعتماد النموذج", baseline:"لا يوجد", current:0, target:0, unit:"", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:10, objective:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", project:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", description:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", kpi:"نسبة مبادرات التمكين التي تم قياس أثرها من إجمالي المبادرات المنفذة 2026", baseline:"يحدد الربع الأول", current:0, target:95, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" },
+    { num:11, objective:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", project:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", description:"تطوير واعتماد وتطبيق آلية موحدة لقياس أثر المبادرات المقدمة للجمعيات التعاونية", kpi:"عدد تقارير قياس الأثر الصادرة والمعتمدة خلال كل ربع من عام 2026", baseline:"يحدد في الربع الأول", current:0, target:4, unit:"وحدة", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة التمكين التعاوني", subResp:"الجمعيات التعاونية", output:"" }
+  ],
+  legal: [
+    { num:1, objective:"رفع الالتزام بالأنظمة واللوائح الخاصة بحوكمة أعمال المجلس", project:"مراجعة وتحديث اللوائح والسياسات بما يتوافق مع الأنظمة الجديدة والتوصيات القانونية.", description:"سد الفجوات النظامية ومعالجة أوجه التعارض في اللوائح والسياسات الحالية ومطابقتها مع الانظمة الجديدة.", kpi:"نسبة تطوير السياسات واللوائح الخاصة بالحوكمة مقارنة بعام 2025", baseline:"90%", current:0, target:100, unit:"%", status:"notstarted", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"الأخصائي القانوني", subResp:"مجلس الإدارة/الأمانة العامة/إدارات المجلس", output:"" },
+    { num:2, objective:"الحد من القضايا والمطالبات القانونية المرفوعة ضد المجلس", project:"تحليل أسباب القضايا السابقة واستخلاص الدروس.", description:"سأقوم في هذا الموضوع بتحليل القضايا السابقة من خلال دراسة أسبابها المختلفة, مع توضيح العوامل التي أدّت إلى ظهورها وتفاقمها.", kpi:"عدد النزاعات والقضايا القانونية المسجلة خلال السنة ضد المجلس", baseline:"3", current:0, target:1, unit:"وحدة", status:"notstarted", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"الأخصائي القانوني", subResp:"الأمانة العامة", output:"" },
+    { num:3, objective:"تحسين جودة وسلامة العقود والاتفاقيات", project:"تطوير المراجعة القانونية المسبقة للقرارات والعقود.", description:"رفع جودة  العقود من خلال التدقيق القانوني المسبق و تحديث البنود والشروط لتكون واضحة وصحيحة.", kpi:"نسبة العقود التي تمت مراجعتها قانونيا قبل التوقيع", baseline:"0.9", current:0, target:100, unit:"%", status:"notstarted", beneficiary:"admins", quarter:"q1", priority:"critical", mainResp:"الأخصائي القانوني", subResp:"جميع الادارات", output:"" },
+    { num:4, objective:"رفع كفاءة مدة إنجاز الخدمات القانونية", project:"متابعة الأداء وقياس زمن الإنجاز.", description:"تقليل زمن الإنجاز من 4 أيام إلى 3 أيام عمل ويتم توثيقه عبر الرد على الإدارة الطالبة للخدمة القانونية.", kpi:"عدد أيام إنجاز الطلب القانوني", baseline:"4", current:2, target:2, unit:"طلب", status:"complete", beneficiary:"admins", quarter:"q1", priority:"low", mainResp:"الأخصائي القانوني", subResp:"المدير المباشر", output:"" },
+    { num:5, objective:"رفع وعي الموظفين بأنظمة العمل من خلال نشر رسائل توعوية دورية عبر البريد الإلكتروني بالتنسيق مع الاتصال الداخلي، خلال عام 2026م.", project:"رفع وعي الموظفين بأنظمة العمل في المجلس", description:"صياغة الرسائل بطريقة مبسطة.", kpi:"عدد رسائل البريد الإلكتروني المرسلة خلال العام 2026", baseline:"يحدد لاحقاً", current:10, target:24, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"الأخصائي القانوني", subResp:"إدارة الاتصال الداخلي / إدارات المجلس", output:"" }
+  ],
+  projects: [
+    { num:1, objective:"رفع كفاءة تخطيط وتنفيذ المشاريع وفق منهجية معتمدة", project:"مشروع مانجروف السميرات بجيزان", description:"تطوير وتطبيق منهجية موحدة لإدارة المشاريع تضمن تحسين جودة التنفيذ والالتزام بالجداول الزمنية والمعايير المعتمدة", kpi:"نسبة المشاريع المطبقة للمنهجية المعتمدة لإدارة المشاريع", baseline:"0.6", current:72, target:100, unit:"%", status:"progress", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:2, objective:"رفع كفاءة تخطيط وتنفيذ المشاريع وفق منهجية معتمدة", project:"مشروع المزارع البديلة ومنجروف الخليج والسقيا ومعيلة", description:"اعداد المستخلصات ومتطلباتها  ورفعها وفق المعالم المعتمدة وشهادات الإنجاز  وجدول الدفعات المعتمد من مالك المشروع", kpi:"عدد المستخاصات المرفوعة والمعتمدة", baseline:"6", current:7, target:8, unit:"مشروع", status:"progress", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:3, objective:"تعزيز جاهزية الإدارة للدخول في المنافسات ورفع نسبة الفوز", project:"تطوير آليات اختيار المنافسات", description:"تعزيز التقديم والاختيار للمنافسات", kpi:"عدد المنافسات التي تمت دراستها", baseline:"10", current:10, target:25, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:4, objective:"تعزيز جاهزية الإدارة للدخول في المنافسات ورفع نسبة الفوز", project:"تطوير إدارة العروض والمنافسات", description:"تحسين جودة إعداد العروض الفنية ورفع كفاءة المشاركة في المنافسات بما يزيد فرص الفوز", kpi:"عدد العروض المالية والفنية التي تم التقديم عليها من اجمالي العروض المستهدفة (20)", baseline:"10", current:7, target:20, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:5, objective:"تعزيز جاهزية الإدارة للدخول في المنافسات ورفع نسبة الفوز", project:"تطوير إدارة العروض والمنافسات", description:"تطوير إدارة العروض والمنافسات", kpi:"عدد العروض المالية والفنية المجازة من إجمالي العروض", baseline:"4", current:0, target:10, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:6, objective:"تعزيز جاهزية الإدارة للدخول في المنافسات ورفع نسبة الفوز", project:"تطوير إدارة العروض والمنافسات", description:"تطوير إدارة العروض والمنافسات", kpi:"عدد الترسيات من إجمالي العروض المجازة", baseline:"1", current:0, target:2, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"critical", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:7, objective:"تطوير نظام متابعة المشاريع وقياس الأداء المؤسسي", project:"تصميم وتفعيل نظام متابعة أداء المشاريع", description:"إنشاء نظام فعال لمتابعة تقدم المشاريع وقياس نسب الإنجاز بشكل دوري يدعم اتخاذ القرار", kpi:"عدد المشاريع التي يتم متابعتها في لوحة المعلومات من اجمالي المشاريع خلال عام 2026", baseline:"1", current:1, target:2, unit:"نظام", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:8, objective:"تصميم النماذج والكراسات الفنية لإدارة المشاريع", project:"إعداد كراسات الشروط والموصفات الفنية لمشاريع المجلس", description:"إعداد وتوحيد الكراسات والشروط والمواصفات الفنية بما يعزز كفاءة الطرح والتنفيذ", kpi:"عدد الكراسات والنماذج الفنية المطورة والمعتمدة", baseline:"1", current:2, target:4, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"medium", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" },
+    { num:9, objective:"تطوير سياسة وإجراءات تنفيذ الأعمال والعقود بإدارة المشاريع", project:"تطوير السياسات والعقود", description:"إعداد الجوانب الفنية في العقود لأعمال المشروع (نطاق العمل - المواصفات - الكميات - اقتراح الكادر البشري وفق نطاق العمل)", kpi:"عدد العقود المطورة فنيًا خلال عام 2026", baseline:"1", current:2, target:3, unit:"وحدة", status:"progress", beneficiary:"top", quarter:"q1", priority:"low", mainResp:"إدارة المشاريع", subResp:"المستفيدين من المشروع", output:"" }
+  ],
+};
+
+// ============================================================
+// SHEET ↔ KEY MAPPINGS (from existing setup)
+// ============================================================
+const STATUS_MAP = { "مكتمل": "complete", "جاري": "progress", "متعثر": "stalled", "لم يبدأ": "notstarted" };
+const BENEF_MAP = { "جميع الإدارات": "admins", "الموظفون": "employees", "الإدارة العليا": "top" };
+const QUARTER_MAP = { "Q1": "q1", "Q2": "q2", "Q3": "q3", "Q4": "q4" };
+const PRIORITY_MAP = { "حرج": "critical", "متوسط": "medium", "منخفض": "low" };
+
+// ============================================================
+// APP STATE
+// ============================================================
+const state = {
+  current: "overview",        // current dept id or "overview"
+  data: {},                    // dept id -> { source, items, error }
+  filters: { status:"all", beneficiary:"all", quarter:"all", priority:"all" },
+  loading: false,
+};
+let charts = [];
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function $(sel) { return document.querySelector(sel); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pct(o) { if (!o.target || o.target === 0) return 0; return Math.min(100, Math.round((o.current / o.target) * 100)); }
+function pctColor(p) { return p >= 75 ? "#10b981" : p >= 40 ? "#f59e0b" : "#ef4444"; }
+function statusOf(o) { return STATUS_META[o.status] || STATUS_META.notstarted; }
+function fillClass(o) { return o.status === "complete" ? "fill-green" : o.status === "progress" ? "fill-blue" : o.status === "stalled" ? "fill-red" : "fill-gray"; }
+function destroyCharts() { charts.forEach(c => { try { c.destroy(); } catch(e){} }); charts = []; }
+function deptOf(id) { return DEPTS.find(d => d.id === id); }
+
+// ============================================================
+// SHEET LOADING (Promise-based + unique callbacks — RACE-FREE)
+// ============================================================
+function loadDept(deptId) {
+  return new Promise((resolve) => {
+    const dept = deptOf(deptId);
+    if (!dept) { resolve({ deptId, source: "fallback", items: [] }); return; }
+
+    const sheetId = localStorage.getItem(dept.storageKey);
+
+    // No sheet connected — use embedded fallback (NOT random, NOT mock)
+    if (!sheetId) {
+      resolve({ deptId, source: "fallback", items: FALLBACK[deptId] || [] });
+      return;
+    }
+
+    // Unique callback name per dept (prevents race condition / callback overwriting)
+    const callbackName = "gvizCB_" + deptId + "_" + Date.now() + "_" + Math.floor(Math.random()*1e9);
+    let settled = false;
+
+    const cleanup = () => {
+      try { delete window[callbackName]; } catch(e) { window[callbackName] = undefined; }
+      const s = document.getElementById("gviz-" + deptId);
+      if (s) s.remove();
+    };
+
+    const finish = (result) => {
+      if (settled) return;          // Guard against double-call (timeout vs response)
+      settled = true;
+      cleanup();
+      resolve(result);
+    };
+
+    window[callbackName] = function(resp) {
+      if (!resp || resp.status !== "ok") {
+        finish({ deptId, source: "fallback", items: FALLBACK[deptId] || [], error: "خطأ في الاستجابة من Google Sheets" });
+        return;
+      }
+      try {
+        const cols = resp.table.cols.map(c => (c.label || c.id || "").trim());
+        const rowsRaw = resp.table.rows.map(r => (r.c || []).map(cell => cell == null ? "" : String(cell.f != null ? cell.f : (cell.v != null ? cell.v : ""))));
+        const items = mapSheetRows([cols, ...rowsRaw]);
+        if (items.length === 0) {
+          finish({ deptId, source: "fallback", items: FALLBACK[deptId] || [], error: "الشيت فارغ" });
+          return;
+        }
+        finish({ deptId, source: "sheet", items });
+      } catch (e) {
+        finish({ deptId, source: "fallback", items: FALLBACK[deptId] || [], error: "خطأ في قراءة بيانات الشيت: " + e.message });
+      }
+    };
+
+    const old = document.getElementById("gviz-" + deptId);
+    if (old) old.remove();
+    const script = document.createElement("script");
+    script.id = "gviz-" + deptId;
+    // Use responseHandler so each dept has its own unique callback
+    script.src = "https://docs.google.com/spreadsheets/d/" + sheetId + "/gviz/tq?sheet=" + encodeURIComponent(SHEET_NAME) + "&tqx=responseHandler:" + callbackName + "&t=" + Date.now();
+    script.onerror = () => finish({ deptId, source: "fallback", items: FALLBACK[deptId] || [], error: "تعذر الاتصال بالشيت" });
+    document.head.appendChild(script);
+
+    // Safety timeout (12s)
+    setTimeout(() => finish({ deptId, source: "fallback", items: FALLBACK[deptId] || [], error: "انقضى الوقت دون استجابة" }), 12000);
+  });
+}
+
+// Wait for ALL depts to load before any rendering/calculation
+async function loadAll() {
+  const results = await Promise.all(DEPTS.map(d => loadDept(d.id)));
+  // Atomic state update — all depts populated before any render
+  results.forEach(r => {
+    state.data[r.deptId] = { source: r.source, items: r.items, error: r.error };
+  });
+}
+
+// Parse Google Sheets gviz response rows into normalized objective items
+function mapSheetRows(rows) {
+  const headers = rows[0].map(h => (h || "").trim());
+  const idx = name => headers.indexOf(name);
+  const COL = {
+    num: idx("رقم الهدف"),
+    objective: idx("الهدف الرئيسي"),
+    project: idx("المشروع/المبادرة"),
+    description: idx("الوصف"),
+    kpi: idx("اسم المؤشر"),
+    baseline: idx("خط الأساس"),
+    current: idx("الوضع الحالي"),
+    target: idx("المستهدف"),
+    unit: idx("الوحدة"),
+    status: idx("الحالة"),
+    beneficiary: idx("الجهة المستفيدة"),
+    quarter: idx("الربع السنوي"),
+    priority: idx("الأولوية"),
+    mainResp: idx("المسؤول الرئيسي"),
+    subResp: idx("المسؤول المشارك"),
+    output: idx("المخرجات"),
+  };
+  const get = (row, col) => col === -1 ? "" : (row[col] == null ? "" : String(row[col]));
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const obj = get(r, COL.objective).trim();
+    if (!obj) continue;
+    out.push({
+      num: parseInt(get(r, COL.num)) || i,
+      objective: obj,
+      project: get(r, COL.project).trim(),
+      description: get(r, COL.description).trim(),
+      kpi: get(r, COL.kpi).trim(),
+      baseline: get(r, COL.baseline).trim(),
+      current: parseFloat(get(r, COL.current)) || 0,
+      target: parseFloat(get(r, COL.target)) || 0,
+      unit: get(r, COL.unit).trim(),
+      status: STATUS_MAP[get(r, COL.status).trim()] || "notstarted",
+      beneficiary: BENEF_MAP[get(r, COL.beneficiary).trim()] || "admins",
+      quarter: QUARTER_MAP[get(r, COL.quarter).trim()] || "q1",
+      priority: PRIORITY_MAP[get(r, COL.priority).trim()] || "medium",
+      mainResp: get(r, COL.mainResp).trim(),
+      subResp: get(r, COL.subResp).trim(),
+      output: get(r, COL.output).trim(),
+    });
+  }
+  return out;
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function renderSidebar() {
+  const nav = $("#sidebar-nav");
+  let html = `<div class="nav-label">عام</div>`;
+  html += navItem("overview", "🏠", "نظرة عامة شاملة", null);
+  html += `<div class="nav-label" style="margin-top:14px;">الإدارات</div>`;
+  DEPTS.forEach(d => {
+    const data = state.data[d.id];
+    let dotClass = "dot-gray";
+    let progress = "—";
+    if (data && data.items.length) {
+      const avg = Math.round(data.items.reduce((s,o) => s + pct(o), 0) / data.items.length);
+      progress = avg + "%";
+      dotClass = avg >= 75 ? "dot-green" : avg >= 40 ? "dot-blue" : "dot-red";
+    }
+    html += navItem(d.id, d.icon, d.nameAr, { progress, dotClass });
+  });
+  nav.innerHTML = html;
+  nav.querySelectorAll(".nav-item").forEach(btn => {
+    btn.addEventListener("click", () => navigateTo(btn.dataset.dept));
+  });
+}
+
+function navItem(id, icon, label, opts) {
+  const active = state.current === id ? "active" : "";
+  const extra = opts ? `<span class="nav-progress">${opts.progress}</span><span class="nav-dot ${opts.dotClass}"></span>` : "";
+  return `<button class="nav-item ${active}" data-dept="${id}">
+    <div class="nav-icon">${icon}</div>
+    <span class="nav-label-text">${label}</span>
+    ${extra}
+  </button>`;
+}
+
+function toggleSidebar() { $("#sidebar").classList.toggle("open"); }
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function navigateTo(deptId) {
+  state.current = deptId;
+  state.filters = { status:"all", beneficiary:"all", quarter:"all", priority:"all" };
+  $("#sidebar").classList.remove("open");
+  renderSidebar();
+  if (deptId === "overview") {
+    renderOverview();
+  } else {
+    renderDepartment(deptId);
+  }
+  window.scrollTo(0, 0);
+}
+
+async function refreshCurrent() {
+  $("#content").innerHTML = `<div class="loading"><div class="spinner"></div>جارٍ تحديث البيانات من Google Sheets...</div>`;
+  if (state.current === "overview") {
+    await loadAll();
+    renderSidebar();
+    renderOverview();
+  } else {
+    const r = await loadDept(state.current);
+    state.data[r.deptId] = { source: r.source, items: r.items, error: r.error };
+    renderSidebar();
+    renderDepartment(state.current);
+  }
+}
+
+// ============================================================
+// OVERVIEW PAGE
+// ============================================================
+function renderOverview() {
+  $("#breadcrumb").innerHTML = `<span class="current">نظرة عامة شاملة</span>`;
+
+  // Aggregate stats
+  let totalIndicators = 0, completedCount = 0, stalledCount = 0, progressCount = 0, notStartedCount = 0;
+  let avgSum = 0, avgN = 0;
+  const deptStats = [];
+  DEPTS.forEach(d => {
+    const data = state.data[d.id];
+    if (!data || !data.items.length) return;
+    const items = data.items;
+    const dAvg = Math.round(items.reduce((s,o) => s + pct(o), 0) / items.length);
+    const dComplete = items.filter(o => o.status === "complete").length;
+    const dStalled = items.filter(o => o.status === "stalled").length;
+    const dProgress = items.filter(o => o.status === "progress").length;
+    const dNotStarted = items.filter(o => o.status === "notstarted").length;
+    totalIndicators += items.length;
+    completedCount += dComplete;
+    stalledCount += dStalled;
+    progressCount += dProgress;
+    notStartedCount += dNotStarted;
+    avgSum += dAvg; avgN++;
+    deptStats.push({ dept: d, items, avg: dAvg, complete: dComplete, stalled: dStalled, progress: dProgress, notstarted: dNotStarted });
+  });
+  const overallAvg = avgN ? Math.round(avgSum / avgN) : 0;
+
+  // Critical items across all depts (status stalled or progress<25)
+  const critical = [];
+  deptStats.forEach(ds => {
+    ds.items.forEach(o => {
+      if (o.status === "stalled" || (o.status !== "complete" && pct(o) < 25)) {
+        critical.push({ ...o, deptId: ds.dept.id, deptName: ds.dept.nameAr, deptColor: ds.dept.color });
+      }
+    });
+  });
+  critical.sort((a,b) => pct(a) - pct(b));
+
+  destroyCharts();
+  const connectedCount = DEPTS.filter(d => state.data[d.id] && state.data[d.id].source === "sheet").length;
+  const connectBanner = connectedCount === 0 ? `
+    <div class="setup-banner" style="margin-bottom:20px;">
+      <div class="setup-banner-text">
+        <strong>🔗 لم تربط أي إدارة بـ Google Sheets بعد</strong>
+        <span>اللوحة تعرض البيانات الأولية المضمّنة. للتحديث المباشر من شيتاتك، اضغط الزر بجانبه لربط كل الإدارات دفعة واحدة.</span>
+      </div>
+      <button class="btn-primary" onclick="openSettings()">⚙️ إعداد جماعي للشيتات</button>
+    </div>
+  ` : connectedCount < DEPTS.length ? `
+    <div class="setup-banner" style="margin-bottom:20px;background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(245,158,11,0.02));border-color:rgba(245,158,11,0.3);">
+      <div class="setup-banner-text">
+        <strong>⚠️ ${connectedCount} من ${DEPTS.length} إدارات متصلة بـ Google Sheets</strong>
+        <span>${DEPTS.length - connectedCount} إدارة تعرض البيانات الأولية. اضغط الإعدادات لإكمال الربط.</span>
+      </div>
+      <button class="btn-primary" onclick="openSettings()">⚙️ إكمال الربط</button>
+    </div>
+  ` : "";
+
+  $("#content").innerHTML = `
+    ${connectBanner}
+    <div class="page-header">
+      <div>
+        <div class="page-title">نظرة عامة شاملة على الأداء التنفيذي</div>
+        <div class="page-subtitle">الخطة التنفيذية 2026 — مؤشرات الأداء عبر جميع إدارات المجلس</div>
+      </div>
+      <div class="status-pill"><span class="dot"></span>${DEPTS.length} إدارات · ${totalIndicators} مؤشراً</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card purple">
+        <div class="kpi-header"><span class="kpi-label">الأداء العام</span><div class="kpi-icon">📊</div></div>
+        <div class="kpi-value">${overallAvg}<span style="font-size:18px;color:var(--text-2);">%</span></div>
+        <div class="kpi-trend">متوسط الإنجاز عبر كل الإدارات</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-header"><span class="kpi-label">إجمالي المؤشرات</span><div class="kpi-icon">📋</div></div>
+        <div class="kpi-value">${totalIndicators}</div>
+        <div class="kpi-trend">عبر ${avgN} إدارة فعّالة</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-header"><span class="kpi-label">المؤشرات المكتملة</span><div class="kpi-icon">✓</div></div>
+        <div class="kpi-value">${completedCount}</div>
+        <div class="kpi-trend">${Math.round(completedCount/totalIndicators*100)||0}% من الإجمالي</div>
+      </div>
+      <div class="kpi-card yellow">
+        <div class="kpi-header"><span class="kpi-label">المؤشرات الجارية</span><div class="kpi-icon">↻</div></div>
+        <div class="kpi-value">${progressCount}</div>
+        <div class="kpi-trend">قيد التنفيذ حالياً</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-header"><span class="kpi-label">المؤشرات المتعثرة</span><div class="kpi-icon">⚠</div></div>
+        <div class="kpi-value">${stalledCount}</div>
+        <div class="kpi-trend">تحتاج تدخلاً عاجلاً</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">📊</span>الأداء حسب الإدارات</div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box">
+          <h4>نسبة الإنجاز لكل إدارة</h4>
+          <div class="chart-canvas"><canvas id="dept-bar"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h4>توزيع حالات المؤشرات</h4>
+          <div class="chart-canvas"><canvas id="status-donut"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🏢</span>بطاقات الإدارات</div>
+        <span style="color:var(--text-3);font-size:12px;">اضغط على إدارة للذهاب لتفاصيلها</span>
+      </div>
+      <div class="dept-grid" id="dept-cards"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🚨</span>أبرز المؤشرات الحرجة عبر كل الإدارات</div>
+        <span class="badge badge-red">${critical.length} مؤشراً</span>
+      </div>
+      ${critical.length === 0 ? `<div style="text-align:center;padding:30px;color:var(--text-2);">لا توجد مؤشرات حرجة 🎉</div>` :
+      `<div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>الإدارة</th><th>المؤشر</th><th>الحالي</th><th>المستهدف</th><th>الإنجاز</th><th>الحالة</th></tr></thead>
+        <tbody>${critical.slice(0, 15).map(o => {
+          const p = pct(o);
+          const meta = statusOf(o);
+          return `<tr><td><span class="badge" style="background:${o.deptColor}22;color:${o.deptColor};">${o.deptName}</span></td>
+          <td><div class="strong">${esc(o.project)}</div><div style="color:var(--text-3);font-size:11.5px;">${esc(o.kpi)}</div></td>
+          <td class="strong">${o.current}${o.unit==="%"?"%":" "+esc(o.unit)}</td>
+          <td>${o.target}${o.unit==="%"?"%":" "+esc(o.unit)}</td>
+          <td><strong style="color:${pctColor(p)};">${p}%</strong></td>
+          <td><span class="badge ${meta.badge}">${meta.label}</span></td></tr>`;
+        }).join("")}</tbody>
+      </table></div>`}
+    </div>
+  `;
+  renderDeptCards(deptStats);
+  renderDeptBarChart(deptStats);
+  renderStatusDonut(completedCount, progressCount, stalledCount, notStartedCount);
+}
+
+function renderDeptCards(deptStats) {
+  const grid = $("#dept-cards");
+  if (!grid) return;
+  grid.innerHTML = deptStats.map(ds => {
+    const d = ds.dept;
+    return `<div class="dept-card" style="color:${d.color};" onclick="navigateTo('${d.id}')">
+      <div class="dept-card-head">
+        <div class="dept-card-icon" style="background:${d.color}22;">${d.icon}</div>
+        <div>
+          <div class="dept-card-name">${d.nameAr}</div>
+          <div class="dept-card-sub">${ds.items.length} مؤشراً</div>
+        </div>
+      </div>
+      <div class="dept-card-stat">${ds.avg}<span class="pct">%</span></div>
+      <div class="dept-card-bar"><div class="dept-card-fill" style="width:${ds.avg}%;background:${d.color};"></div></div>
+      <div class="dept-card-meta">
+        <span class="item"><span style="color:var(--green);">●</span> ${ds.complete} مكتمل</span>
+        <span class="item"><span style="color:var(--blue);">●</span> ${ds.progress} جاري</span>
+        <span class="item"><span style="color:var(--red);">●</span> ${ds.stalled} متعثر</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function chartTextColor() { return "#94a3b8"; }
+function chartGridColor() { return "#232b42"; }
+
+function renderDeptBarChart(deptStats) {
+  const ctx = document.getElementById("dept-bar");
+  if (!ctx) return;
+  const c = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: deptStats.map(d => d.dept.nameAr),
+      datasets: [{
+        label: "نسبة الإنجاز %",
+        data: deptStats.map(d => d.avg),
+        backgroundColor: deptStats.map(d => d.dept.color + "cc"),
+        borderColor: deptStats.map(d => d.dept.color),
+        borderWidth: 1.5,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: "y",
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { color: chartTextColor(), font: { size: 11 } }, grid: { color: chartGridColor() } },
+        y: { ticks: { color: chartTextColor(), font: { size: 11 } }, grid: { display: false } }
+      },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: "#1d2438", titleColor: "#f1f5f9", bodyColor: "#94a3b8", borderColor: "#2d3650", borderWidth: 1 } }
+    }
+  });
+  charts.push(c);
+}
+
+function renderStatusDonut(comp, prog, stall, notStart) {
+  const ctx = document.getElementById("status-donut");
+  if (!ctx) return;
+  const c = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["مكتمل", "جاري", "متعثر", "لم يبدأ"],
+      datasets: [{
+        data: [comp, prog, stall, notStart],
+        backgroundColor: ["#10b981", "#3b82f6", "#ef4444", "#6b7280"],
+        borderColor: "#131829",
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: "65%",
+      plugins: {
+        legend: { position: "bottom", labels: { color: chartTextColor(), font: { size: 12 }, padding: 14 } },
+        tooltip: { backgroundColor: "#1d2438", titleColor: "#f1f5f9", bodyColor: "#94a3b8", borderColor: "#2d3650", borderWidth: 1 }
+      }
+    }
+  });
+  charts.push(c);
+}
+
+// ============================================================
+// DEPARTMENT PAGE
+// ============================================================
+function renderDepartment(deptId) {
+  const dept = deptOf(deptId);
+  const data = state.data[deptId];
+  $("#breadcrumb").innerHTML = `<span style="cursor:pointer;" onclick="navigateTo('overview')">الصفحة الرئيسية</span> <span class="sep">/</span> <span class="current">${dept.nameAr}</span>`;
+
+  if (!data) {
+    $("#content").innerHTML = `<div class="loading"><div class="spinner"></div>جارٍ تحميل بيانات ${dept.nameAr}...</div>`;
+    loadDept(deptId).then(r => {
+      state.data[r.deptId] = { source: r.source, items: r.items, error: r.error };
+      renderDepartment(deptId);
+    });
+    return;
+  }
+
+  // Connection status
+  const connStatus = $("#conn-status");
+  if (data.source === "sheet") {
+    connStatus.className = "status-pill";
+    connStatus.innerHTML = `<span class="dot"></span><span>متصل مباشر</span>`;
+  } else if (data.error) {
+    connStatus.className = "status-pill err";
+    connStatus.innerHTML = `<span class="dot"></span><span>غير متصل</span>`;
+  } else {
+    connStatus.className = "status-pill warn";
+    connStatus.innerHTML = `<span class="dot"></span><span>بيانات أولية</span>`;
+  }
+
+  const setupBanner = data.source === "fallback" ? `
+    <div class="setup-banner">
+      <div class="setup-banner-text">
+        <strong>🔗 اربط الإدارة بـ Google Sheets للتحديث المباشر</strong>
+        <span>${data.error ? "تعذر تحميل البيانات من الشيت — تعرض اللوحة الإصدار الأولي. " : "تعرض اللوحة البيانات الأولية المضمّنة. "}اربط شيت Google لتحديث البيانات تلقائياً مع تعديلاتك.</span>
+      </div>
+      <button class="btn-primary" onclick="openSetup('${deptId}')">ربط بـ Google Sheets</button>
+    </div>` : "";
+
+  const items = data.items;
+  const filtered = applyDeptFilters(items);
+
+  destroyCharts();
+  $("#content").innerHTML = `
+    <div class="page-header">
+      <div>
+        <span class="page-accent" style="background:${dept.color}22;color:${dept.color};">${dept.icon} ${dept.nameAr}</span>
+        <div class="page-title">متابعة أداء ${dept.nameAr}</div>
+        <div class="page-subtitle">الخطة التنفيذية 2026 — ${items.length} مؤشراً قابلاً للقياس</div>
+      </div>
+    </div>
+
+    ${setupBanner}
+
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-label">الحالة:</span>
+        ${filterChips("status", [["all","الكل"],["complete","مكتمل"],["progress","جاري"],["stalled","متعثر"],["notstarted","لم يبدأ"]])}
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">الجهة:</span>
+        ${filterChips("beneficiary", [["all","الكل"],["admins","الإدارات"],["employees","الموظفون"],["top","الإدارة العليا"]])}
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">الربع:</span>
+        ${filterChips("quarter", [["all","الكل"],["q1","Q1"],["q2","Q2"],["q3","Q3"],["q4","Q4"]])}
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">الأولوية:</span>
+        ${filterChips("priority", [["all","الكل"],["critical","حرج"],["medium","متوسط"],["low","منخفض"]])}
+      </div>
+    </div>
+
+    <div id="dept-content"></div>
+  `;
+
+  // Wire filters
+  document.querySelectorAll(".filter-chip").forEach(c => {
+    c.addEventListener("click", () => {
+      const g = c.dataset.group, v = c.dataset.val;
+      state.filters[g] = v;
+      document.querySelectorAll(`[data-group="${g}"]`).forEach(x => x.classList.remove("active"));
+      c.classList.add("active");
+      renderDeptContent();
+    });
+  });
+
+  renderDeptContent();
+}
+
+function filterChips(group, options) {
+  return options.map(([val, label]) => {
+    const act = state.filters[group] === val ? "active" : "";
+    return `<button class="filter-chip ${act}" data-group="${group}" data-val="${val}">${label}</button>`;
+  }).join("");
+}
+
+function applyDeptFilters(items) {
+  const f = state.filters;
+  return items.filter(o =>
+    (f.status === "all" || o.status === f.status) &&
+    (f.beneficiary === "all" || o.beneficiary === f.beneficiary) &&
+    (f.quarter === "all" || o.quarter === f.quarter) &&
+    (f.priority === "all" || o.priority === f.priority)
+  );
+}
+
+function renderDeptContent() {
+  const deptId = state.current;
+  const dept = deptOf(deptId);
+  const items = state.data[deptId].items;
+  const filtered = applyDeptFilters(items);
+
+  const total = filtered.length;
+  const avg = total ? Math.round(filtered.reduce((s, o) => s + pct(o), 0) / total) : 0;
+  const completed = filtered.filter(o => o.status === "complete").length;
+  const stalled = filtered.filter(o => o.status === "stalled").length;
+  const progress = filtered.filter(o => o.status === "progress").length;
+  const notstarted = filtered.filter(o => o.status === "notstarted").length;
+
+  const critical = filtered.filter(o => o.status === "stalled" || pct(o) < 25);
+  const alertMeasurement = filtered.filter(o => /يحدد|لاحق/.test(o.baseline)).length;
+  const alertBelow30 = filtered.filter(o => pct(o) < 30 && o.status !== "complete").length;
+  const alertNotStarted = filtered.filter(o => o.status === "notstarted" || (o.current === 0 && o.target > 0)).length;
+
+  destroyCharts();
+
+  $("#dept-content").innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card purple"><div class="kpi-header"><span class="kpi-label">نسبة الإنجاز الكلية</span><div class="kpi-icon">📈</div></div><div class="kpi-value">${avg}<span style="font-size:18px;color:var(--text-2);">%</span></div><div class="kpi-trend">متوسط الإنجاز عبر ${total} مؤشراً</div></div>
+      <div class="kpi-card green"><div class="kpi-header"><span class="kpi-label">المؤشرات المكتملة</span><div class="kpi-icon">✓</div></div><div class="kpi-value">${completed}<span style="font-size:18px;color:var(--text-2);">/${total}</span></div><div class="kpi-trend">${Math.round(completed/total*100)||0}% من الإجمالي</div></div>
+      <div class="kpi-card red"><div class="kpi-header"><span class="kpi-label">المؤشرات المتعثرة</span><div class="kpi-icon">⚠</div></div><div class="kpi-value">${stalled}</div><div class="kpi-trend">تحتاج تدخلاً عاجلاً</div></div>
+      <div class="kpi-card blue"><div class="kpi-header"><span class="kpi-label">المؤشرات الجارية</span><div class="kpi-icon">↻</div></div><div class="kpi-value">${progress}</div><div class="kpi-trend">قيد التنفيذ حالياً</div></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🚨</span>المؤشرات الحرجة (تحتاج تدخلاً)</div>
+        <span class="badge badge-red">${critical.length} مؤشراً</span>
+      </div>
+      ${critical.length === 0 ? `<div style="text-align:center;padding:30px;color:var(--text-2);">لا توجد مؤشرات حرجة ضمن الفلاتر الحالية 🎉</div>` :
+      `<div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>الهدف/المشروع</th><th>الحالي</th><th>المستهدف</th><th>الفجوة</th><th>الجهة المسؤولة</th></tr></thead>
+        <tbody>${critical.map(o => {
+          const p = pct(o);
+          const meta = statusOf(o);
+          return `<tr><td><div class="strong">${o.num}. ${esc(o.objective)}</div><div style="color:var(--text-3);font-size:11.5px;">${esc(o.project)}</div></td>
+          <td><div class="strong">${o.current}${o.unit==="%"?"%":" "+esc(o.unit)}</div><span class="badge ${meta.badge}">${meta.label}</span></td>
+          <td>${o.target}${o.unit==="%"?"%":" "+esc(o.unit)}</td>
+          <td><strong style="color:#ef4444;">${100-p}%</strong></td>
+          
+          <td style="font-size:11.5px;"><div class="strong">${esc(o.mainResp)}</div><span style="color:var(--text-3);">${esc(o.subResp)}</span></td></tr>`;
+        }).join("")}</tbody>
+      </table></div>`}
+
+      <div class="alerts">
+        <div class="alert-card red"><div class="alert-icon">🔴</div><div><div class="alert-num">${alertMeasurement}</div><div class="alert-txt">فجوة القياس (خط أساس "يحدد لاحقاً")</div></div></div>
+        <div class="alert-card orange"><div class="alert-icon">🟠</div><div><div class="alert-num">${alertBelow30}</div><div class="alert-txt">مؤشرات أقل من 30% من المستهدف</div></div></div>
+        <div class="alert-card yellow"><div class="alert-icon">🟡</div><div><div class="alert-num">${alertNotStarted}</div><div class="alert-txt">مؤشرات لم تبدأ بعد</div></div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🎯</span>تفاصيل الأداء — المقارنة الشاملة</div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box">
+          <h4>مخطط الرادار: المؤشرات (الحالي مقابل المستهدف)</h4>
+          <div class="chart-canvas"><canvas id="radar"></canvas></div>
+        </div>
+        <div class="chart-box">
+          <h4>عدّادات الأداء الحرجة</h4>
+          <div class="gauges" id="gauges"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">📏</span>مؤشرات التقدم الرقمية</div>
+      </div>
+      <div class="progress-list" id="prog-list"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title"><span class="icon">🗂️</span>المؤشرات التفصيلية (${filtered.length})</div>
+      </div>
+      <div class="obj-grid" id="obj-grid"></div>
+    </div>
+  `;
+
+  renderRadar(filtered, dept);
+  renderGauges(filtered, dept);
+  renderProgressBars(filtered);
+  renderObjectives(filtered, dept);
+  attachTooltips();
+}
+
+function renderRadar(data, dept) {
+  const ctx = document.getElementById("radar");
+  if (!ctx) return;
+  const labels = data.map(o => o.num + ". " + (o.project.length > 22 ? o.project.substring(0,22)+"…" : o.project));
+  const c = new Chart(ctx, {
+    type: "radar",
+    data: { labels, datasets: [
+      { label: "المستهدف (100%)", data: data.map(() => 100), borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.08)", borderWidth: 2, pointBackgroundColor: "#10b981", pointRadius: 2 },
+      { label: "الوضع الحالي", data: data.map(o => pct(o)), borderColor: dept.color, backgroundColor: dept.color + "33", borderWidth: 2, pointBackgroundColor: dept.color, pointRadius: 3 },
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { r: {
+        beginAtZero: true, max: 100,
+        ticks: { stepSize: 25, color: chartTextColor(), font: { size: 9 }, backdropColor: "transparent" },
+        pointLabels: { color: chartTextColor(), font: { size: 9 } },
+        grid: { color: chartGridColor() },
+        angleLines: { color: chartGridColor() }
+      }},
+      plugins: {
+        legend: { position: "bottom", labels: { color: chartTextColor(), font: { size: 11 }, padding: 12 } },
+        tooltip: { backgroundColor: "#1d2438", titleColor: "#f1f5f9", bodyColor: "#94a3b8", borderColor: "#2d3650", borderWidth: 1 }
+      }
+    }
+  });
+  charts.push(c);
+}
+
+function renderGauges(data, dept) {
+  const container = document.getElementById("gauges");
+  if (!container) return;
+  // Pick top 5 priority/critical KPIs
+  const sorted = [...data].sort((a,b) => {
+    const pri = { critical: 0, medium: 1, low: 2 };
+    return (pri[a.priority] - pri[b.priority]) || (pct(a) - pct(b));
+  }).slice(0, 6);
+
+  container.innerHTML = sorted.map((o, i) => `
+    <div class="gauge">
+      <h5>${esc(o.project.length > 30 ? o.project.substring(0,30)+"…" : o.project)}</h5>
+      <div class="gauge-canvas"><canvas id="g-${i}"></canvas></div>
+      <div class="gauge-val">${o.current}${o.unit==="%"?"%":""} / ${o.target}${o.unit==="%"?"%":""} ${o.unit!=="%"?esc(o.unit):""}</div>
+    </div>
+  `).join("");
+
+  sorted.forEach((o, i) => {
+    const canvas = document.getElementById("g-"+i);
+    if (!canvas) return;
+    const p = pct(o);
+    const color = pctColor(p);
+    const c = new Chart(canvas, {
+      type: "doughnut",
+      data: { datasets: [{ data: [p, 100-p], backgroundColor: [color, "#232b42"], borderWidth: 0 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, rotation: -90, circumference: 180, cutout: "72%",
+        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+      },
+      plugins: [{
+        id: "centerText",
+        afterDraw(chart) {
+          const { ctx: c2, chartArea: { width, height } } = chart;
+          c2.save();
+          c2.font = "bold 20px Segoe UI";
+          c2.fillStyle = color;
+          c2.textAlign = "center";
+          c2.fillText(p + "%", width / 2, height * 0.88);
+          c2.restore();
+        }
+      }]
+    });
+    charts.push(c);
+  });
+}
+
+function renderProgressBars(data) {
+  const numericals = data.filter(o => o.unit !== "%" && o.target > 0);
+  const container = document.getElementById("prog-list");
+  if (!container) return;
+  if (!numericals.length) {
+    container.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text-2);">لا توجد مؤشرات رقمية ضمن الفلاتر الحالية</div>`;
+    return;
+  }
+  container.innerHTML = numericals.map(o => {
+    const p = pct(o);
+    const meta = statusOf(o);
+    return `<div class="progress-item">
+      <div class="progress-head">
+        <span class="name">${o.num}. ${esc(o.project)} <span class="badge ${meta.badge}">${meta.label}</span></span>
+        <span class="stat"><strong>${o.current}</strong> / ${o.target} ${esc(o.unit)} (${p}%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${fillClass(o)}" style="width:${p}%;"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function renderObjectives(data, dept) {
+  const container = document.getElementById("obj-grid");
+  if (!container) return;
+  container.innerHTML = data.map(o => {
+    const p = pct(o);
+    const meta = statusOf(o);
+    return `<div class="obj-card s-${o.status}" data-tooltip="${esc(o.description)}">
+      <div class="obj-num">${o.num}</div>
+      <div class="obj-title">${esc(o.objective)}</div>
+      <div class="obj-project">📋 ${esc(o.project)}</div>
+      <div class="obj-kpi">
+        <div class="obj-kpi-name">${esc(o.kpi)}</div>
+        <div class="obj-values">
+          <span class="cur" style="color:${dept.color};">${o.current}${o.unit==="%"?"%":""}</span>
+          <span class="sep">/</span>
+          <span class="tgt">${o.target}${o.unit==="%"?"%":""}</span>
+          <span class="unit">${o.unit!=="%"?esc(o.unit):""}</span>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill ${fillClass(o)}" style="width:${p}%;"></div></div>
+      <div class="obj-meta">
+        <span><span class="badge ${meta.badge}">${meta.label}</span> · ${p}%</span>
+        <span>${esc(o.mainResp)}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ============================================================
+// TOOLTIPS
+// ============================================================
+const tooltip = $("#tooltip");
+function attachTooltips() {
+  document.querySelectorAll("[data-tooltip]").forEach(el => {
+    el.addEventListener("mouseenter", () => { tooltip.textContent = el.dataset.tooltip; tooltip.style.display = "block"; });
+    el.addEventListener("mousemove", e => {
+      const isRtlScreen = e.pageX > window.innerWidth / 2;
+      tooltip.style.left = (isRtlScreen ? e.pageX - 340 : e.pageX + 20) + "px";
+      tooltip.style.top = (e.pageY + 16) + "px";
+    });
+    el.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+// ============================================================
+// SETUP / SETTINGS MODALS
+// ============================================================
+let setupDeptId = null;
+
+function openSetup(deptId) {
+  setupDeptId = deptId;
+  const dept = deptOf(deptId);
+  $("#setup-title").textContent = `🔗 ربط ${dept.nameAr} بـ Google Sheets`;
+  $("#setup-subtitle").textContent = "اتبع الخطوات لربط البيانات مباشرة مع شيتك. مرة واحدة فقط.";
+  $("#setup-steps").innerHTML = `
+    <div class="step"><div class="step-num">1</div><div class="step-body">افتح <strong>drive.google.com</strong>، ارفع ملف القالب (xlsx) الخاص بالإدارة، اضغط عليه مرتين، ومن قائمة <strong>ملف ← حفظ كـ Google Sheets</strong>.</div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body">في الشيت اضغط <strong>مشاركة</strong>، غيّر "الوصول المقيّد" إلى <strong>"أي شخص لديه الرابط - مشاهد"</strong>.</div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body">انسخ رابط الشيت من شريط العنوان:<br><code>docs.google.com/spreadsheets/d/<strong>ID</strong>/edit</code></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body">الصق الرابط (أو الـ ID) أدناه واضغط <strong>ربط</strong>.</div></div>
+  `;
+  const existing = localStorage.getItem(dept.storageKey) || "";
+  $("#sheet-id-input").value = existing;
+  $("#setup-error").style.display = "none";
+  $("#setup-modal").classList.remove("hidden");
+}
+
+function closeSetup() { $("#setup-modal").classList.add("hidden"); }
+
+function extractSheetId(input) {
+  input = input.trim();
+  const m = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
+  if (m) return m[1];
+  if (/^[a-zA-Z0-9-_]{20,}$/.test(input)) return input;
+  return null;
+}
+
+async function saveSheet() {
+  const input = $("#sheet-id-input").value;
+  const id = extractSheetId(input);
+  const err = $("#setup-error");
+  if (!id) {
+    err.textContent = "لم أستطع استخراج ID من المدخل. الصق الرابط الكامل أو الـ ID فقط.";
+    err.style.display = "block";
+    return;
+  }
+  const dept = deptOf(setupDeptId);
+  localStorage.setItem(dept.storageKey, id);
+  closeSetup();
+  $("#content").innerHTML = `<div class="loading"><div class="spinner"></div>جارٍ تحميل البيانات من الشيت الجديد...</div>`;
+  const r = await loadDept(setupDeptId);
+  state.data[r.deptId] = { source: r.source, items: r.items, error: r.error };
+  // If overview, reload all to refresh aggregates
+  if (state.current === "overview") {
+    await loadAll();
+    renderSidebar();
+    renderOverview();
+  } else {
+    renderSidebar();
+    if (state.current === setupDeptId) renderDepartment(setupDeptId);
+  }
+}
+
+function openSettings() {
+  const list = $("#settings-list");
+  list.innerHTML = `
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;font-size:12.5px;color:var(--text-2);line-height:1.8;">
+      <strong style="color:var(--text);">💡 إعداد جماعي سريع:</strong> الصق الـ Sheet ID (أو الرابط الكامل) لكل إدارة، ثم اضغط <strong>"حفظ كل الإعدادات وتحميل البيانات"</strong>.
+      <br><strong style="color:var(--text);">⚠️ تأكد من:</strong> الشيت مشارَك <em>"أي شخص لديه الرابط — مشاهد"</em> + الورقة اسمها <code style="background:var(--bg);padding:1px 5px;border-radius:3px;color:#93c5fd;">البيانات</code>.
+    </div>
+    <div id="batch-list"></div>
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+      <button class="btn-primary" onclick="batchSaveAndLoad()">💾 حفظ كل الإعدادات وتحميل البيانات</button>
+      <button class="btn-secondary" onclick="testAllConnections()">🔍 اختبار كل الاتصالات الآن</button>
+    </div>
+    <div id="batch-result" style="margin-top:14px;"></div>
+  `;
+  renderBatchList();
+  $("#settings-modal").classList.remove("hidden");
+}
+
+function renderBatchList() {
+  const list = $("#batch-list");
+  if (!list) return;
+  list.innerHTML = DEPTS.map(d => {
+    const id = localStorage.getItem(d.storageKey) || "";
+    const data = state.data[d.id];
+    let statusBadge = `<span class="badge badge-gray">⚪ غير معدّ</span>`;
+    if (data) {
+      if (data.source === "sheet") statusBadge = `<span class="badge badge-green">🟢 متصل (${data.items.length})</span>`;
+      else if (data.error) statusBadge = `<span class="badge badge-red" title="${esc(data.error)}">🔴 فشل</span>`;
+      else if (id) statusBadge = `<span class="badge badge-yellow">🟡 لم يُختبر</span>`;
+    }
+    return `<div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:32px;height:32px;border-radius:8px;background:${d.color}22;color:${d.color};display:flex;align-items:center;justify-content:center;font-size:16px;">${d.icon}</div>
+          <strong style="color:var(--text);font-size:13px;">${d.nameAr}</strong>
+        </div>
+        ${statusBadge}
+      </div>
+      <input type="text" id="bs-${d.id}" value="${esc(id)}" placeholder="الصق Sheet ID أو الرابط الكامل لإدارة ${d.nameAr}" style="width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border-2);color:var(--text);border-radius:8px;font-size:12px;direction:ltr;text-align:left;font-family:'Courier New',monospace;">
+    </div>`;
+  }).join("");
+}
+
+async function batchSaveAndLoad() {
+  let savedCount = 0;
+  DEPTS.forEach(d => {
+    const input = document.getElementById("bs-" + d.id);
+    if (!input) return;
+    const val = input.value.trim();
+    if (!val) {
+      localStorage.removeItem(d.storageKey);
+      return;
+    }
+    const id = extractSheetId(val);
+    if (id) {
+      localStorage.setItem(d.storageKey, id);
+      savedCount++;
+    }
+  });
+  $("#batch-result").innerHTML = `<div style="background:var(--blue-bg);border:1px solid rgba(59,130,246,0.3);color:#93c5fd;padding:10px;border-radius:8px;font-size:12.5px;"><div class="spinner" style="display:inline-block;width:14px;height:14px;border-width:2px;margin-left:8px;vertical-align:middle;"></div>تم حفظ ${savedCount} إدارة · جارٍ تحميل البيانات...</div>`;
+  await loadAll();
+  renderBatchList();
+  renderSidebar();
+  // Update result with detailed report
+  let okCount = 0, errCount = 0, fallbackCount = 0;
+  const errors = [];
+  DEPTS.forEach(d => {
+    const data = state.data[d.id];
+    if (!data) return;
+    if (data.source === "sheet") okCount++;
+    else if (data.error) { errCount++; errors.push(`<strong>${d.nameAr}:</strong> ${esc(data.error)}`); }
+    else fallbackCount++;
+  });
+  $("#batch-result").innerHTML = `
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12.5px;line-height:1.8;">
+      <strong style="color:var(--text);">📊 نتيجة الاتصال:</strong><br>
+      ${okCount > 0 ? `<span style="color:var(--green);">✓ ${okCount} إدارة متّصلة بنجاح</span><br>` : ""}
+      ${fallbackCount > 0 ? `<span style="color:var(--yellow);">⚪ ${fallbackCount} إدارة بدون شيت (تعرض البيانات الأولية)</span><br>` : ""}
+      ${errCount > 0 ? `<span style="color:var(--red);">✗ ${errCount} إدارة فشل الاتصال:</span><ul style="margin:6px 16px;color:var(--text-2);">${errors.map(e => `<li>${e}</li>`).join("")}</ul>` : ""}
+    </div>`;
+  // Re-render current page with new data
+  if (state.current === "overview") renderOverview();
+  else renderDepartment(state.current);
+}
+
+async function testAllConnections() {
+  $("#batch-result").innerHTML = `<div class="loading" style="padding:14px;"><div class="spinner" style="width:20px;height:20px;border-width:2px;"></div>جارٍ اختبار الاتصالات...</div>`;
+  await loadAll();
+  renderBatchList();
+  renderSidebar();
+  let ok = 0, err = 0, fb = 0;
+  const errors = [];
+  DEPTS.forEach(d => {
+    const data = state.data[d.id];
+    if (!data) return;
+    if (data.source === "sheet") ok++;
+    else if (data.error) { err++; errors.push(`<strong>${d.nameAr}:</strong> ${esc(data.error)}`); }
+    else fb++;
+  });
+  $("#batch-result").innerHTML = `
+    <div style="background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12.5px;line-height:1.8;">
+      <strong style="color:var(--text);">📊 نتائج الاختبار:</strong><br>
+      ${ok > 0 ? `<span style="color:var(--green);">✓ ${ok} إدارة متصلة</span><br>` : ""}
+      ${fb > 0 ? `<span style="color:var(--yellow);">⚪ ${fb} إدارة بدون شيت</span><br>` : ""}
+      ${err > 0 ? `<span style="color:var(--red);">✗ ${err} إدارة فشلت:</span><ul style="margin:6px 16px;color:var(--text-2);">${errors.map(e => `<li>${e}</li>`).join("")}</ul>` : ""}
+    </div>`;
+}
+
+function closeSettings() { $("#settings-modal").classList.add("hidden"); }
+
+// ============================================================
+// INIT
+// ============================================================
+async function init() {
+  renderSidebar();
+  $("#content").innerHTML = `<div class="loading"><div class="spinner"></div>جارٍ تحميل بيانات جميع الإدارات...<br><span style="font-size:12px;color:var(--text-3);margin-top:8px;display:block;">يُنتظر اكتمال البيانات قبل أي حساب</span></div>`;
+  await loadAll();                    // wait for ALL 83 indicators
+  renderSidebar();                    // now has accurate progress per dept
+  navigateTo("overview");             // first render with COMPLETE data
+}
+init();
+</script>
+</body>
+</html>
